@@ -1,0 +1,1 @@
+# synapse-moscow-it-events
