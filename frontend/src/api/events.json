@@ -1,0 +1,26 @@
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 101,
+      "title": "AI Lab",
+      "starts_at": "2026-12-20T10:00:00+03:00",
+      "ends_at": null,
+      "price": 0,
+      "type": "meetup",
+      "format": "offline",
+      "metro": "Аэропорт",
+      "district": null,
+      "venue": "Москва, учебная площадка",
+      "organizer": "SYNAPSE Demo",
+      "registration": "open",
+      "registration_deadline": null,
+      "status": "published",
+      "tags": ["AI"],
+      "is_favorite": false,
+      "cover_url": null
+    }
+  ]
+}

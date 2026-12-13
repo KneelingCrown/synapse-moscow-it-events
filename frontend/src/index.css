@@ -1,0 +1,7 @@
+body {
+  margin: 0;
+  background: #f4f6fa;
+  color: #162540;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+button { font: inherit; min-height: 44px; cursor: pointer; }
