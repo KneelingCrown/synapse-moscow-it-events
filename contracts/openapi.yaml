@@ -1,0 +1,885 @@
+"openapi": "3.0.3"
+"info":
+  "title": "S.Y.N.A.P.S.E. API"
+  "version": "0.3.0"
+  "description": "Время ISO 8601. Публичный каталог и cookie-сессия для личных действий. JSON-синтаксис является подмножеством YAML."
+"servers": [{"url": "/api/v1"}, {"url": "http://127.0.0.1:8000/api/v1", "description": "Локальный Django"}]
+"security": [{"session": []}]
+"paths":
+  "/auth/csrf/":
+    "get":
+      "summary": "Получить cookie CSRF и токен"
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"csrf_token": {"type": "string"}}, "required": ["csrf_token"]}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+  "/auth/telegram/":
+    "post":
+      "summary": "Войти по подписанной строке Telegram"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "security": []
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"initData": {"type": "string", "maxLength": 8192}}, "required": ["initData"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"id": {"type": "integer"}, "display_name": {"type": "string"}, "start_param": {"type": "string", "nullable": true}, "demo": {"type": "boolean"}, "csrf_token": {"type": "string"}}, "required": ["id", "display_name", "csrf_token"]}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "503": {"description": "Внешний сервис недоступен", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "share_unavailable", "message": "Внешний сервис недоступен", "fields": {}}}}}
+  "/auth/demo/":
+    "post":
+      "summary": "Войти локальной учебной ролью"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "security": []
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"user": {"type": "string", "enum": ["valeriy", "gor", "vanya", "guest"]}}, "required": ["user"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"id": {"type": "integer"}, "display_name": {"type": "string"}, "start_param": {"type": "string", "nullable": true}, "demo": {"type": "boolean"}, "csrf_token": {"type": "string"}}, "required": ["id", "display_name", "csrf_token"]}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/me/":
+    "get":
+      "summary": "Получить свой профиль"
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Profile"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+    "patch":
+      "summary": "Изменить свой профиль"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"display_name": {"type": "string"}, "notify": {"type": "boolean"}, "share_skills": {"type": "boolean"}, "skills": {"type": "array", "items": {"type": "string"}}, "preferences": {"type": "object", "nullable": true}}}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Profile"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+  "/events/":
+    "get":
+      "summary": "Найти опубликованные предстоящие события"
+      "parameters": [{"name": "q", "in": "query", "schema": {"type": "string"}}, {"name": "type", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}}, "style": "form", "explode": true}, {"name": "tag", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "date_from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "date_to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "time_from", "in": "query", "schema": {"type": "string"}}, {"name": "format", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["offline", "online", "hybrid"]}}, "style": "form", "explode": true}, {"name": "price_max", "in": "query", "schema": {"type": "integer"}}, {"name": "metro", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "district", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "level", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "team_size", "in": "query", "schema": {"type": "integer"}}, {"name": "registration", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["open", "unknown", "closed"]}}, "style": "form", "explode": true}, {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline"]}}, {"name": "quick", "in": "query", "schema": {"type": "string", "enum": ["today", "tomorrow", "weekend"]}}, {"name": "class_end", "in": "query", "schema": {"type": "string"}}, {"name": "travel_minutes", "in": "query", "schema": {"type": "integer"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Event"}}}, "required": ["count", "next", "results"]}, "example": {"count": 1, "next": null, "previous": null, "results": [{"id": 101, "title": "AI Lab", "starts_at": "2026-12-20T10:00:00+03:00", "ends_at": null, "price": 0, "type": "meetup", "format": "offline", "metro": "Аэропорт", "district": null, "venue": "Москва, учебная площадка", "organizer": "SYNAPSE Demo", "registration": "open", "registration_deadline": null, "status": "published", "tags": ["AI"], "is_favorite": false, "cover_url": null}]}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/events/{event_id}/":
+    "get":
+      "summary": "Открыть карточку"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}]
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EventDetail"}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/feed/":
+    "get":
+      "summary": "Получить непустые подборки"
+      "parameters": [{"name": "q", "in": "query", "schema": {"type": "string"}}, {"name": "type", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}}, "style": "form", "explode": true}, {"name": "tag", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "date_from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "date_to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "time_from", "in": "query", "schema": {"type": "string"}}, {"name": "format", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["offline", "online", "hybrid"]}}, "style": "form", "explode": true}, {"name": "price_max", "in": "query", "schema": {"type": "integer"}}, {"name": "metro", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "district", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "level", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "team_size", "in": "query", "schema": {"type": "integer"}}, {"name": "registration", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["open", "unknown", "closed"]}}, "style": "form", "explode": true}, {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline"]}}, {"name": "quick", "in": "query", "schema": {"type": "string", "enum": ["today", "tomorrow", "weekend"]}}, {"name": "class_end", "in": "query", "schema": {"type": "string"}}, {"name": "travel_minutes", "in": "query", "schema": {"type": "integer"}}]
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"sections": {"type": "array", "items": {"type": "object", "properties": {"key": {"type": "string", "enum": ["for_you", "weekend", "registration_ending"]}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Event"}}}}}}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+  "/events/{event_id}/match/":
+    "get":
+      "summary": "Получить личную оценку"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}]
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Match"}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/events/{event_id}/calendar.ics":
+    "get":
+      "summary": "Скачать ICS"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "duration_minutes", "in": "query", "schema": {"type": "integer"}}]
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"text/calendar": {"schema": {"type": "string"}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/events/{event_id}/calendar/google/":
+    "get":
+      "summary": "Получить ссылку Google Calendar"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "duration_minutes", "in": "query", "schema": {"type": "integer"}}]
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"url": {"type": "string", "format": "uri"}, "duration_is_estimate": {"type": "boolean"}}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/events/{event_id}/changes/":
+    "get":
+      "summary": "Получить подтверждённые изменения"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "old": {"type": "object"}, "new": {"type": "object"}, "created_at": {"type": "string", "format": "date-time"}}}}}, "required": ["count", "next", "results"]}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/events/{event_id}/share/":
+    "get":
+      "summary": "Получить предпросмотр карточки для отправки"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}]
+      "security": []
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"title": {"type": "string"}, "starts_at": {"type": "string", "format": "date-time"}, "venue": {"type": "string", "nullable": true}, "start_param": {"type": "string"}, "url": {"type": "string", "format": "uri", "nullable": true}}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/events/{event_id}/share/prepare/":
+    "post":
+      "summary": "Подготовить сообщение Telegram"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"id": {"type": "string"}, "expires_at": {"type": "string", "format": "date-time"}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "503": {"description": "Внешний сервис недоступен", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "share_unavailable", "message": "Внешний сервис недоступен", "fields": {}}}}}
+  "/favorites/":
+    "get":
+      "summary": "Избранное"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Event"}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/favorites/{event_id}/":
+    "put":
+      "summary": "Добавить в раздел «Избранное»"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"event_id": {"type": "integer"}, "enabled": {"type": "boolean"}, "is_favorite": {"type": "boolean"}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+    "delete":
+      "summary": "Убрать из раздела «Избранное»"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/plans/":
+    "get":
+      "summary": "Личные планы"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "title": {"type": "string"}, "starts_at": {"type": "string", "format": "date-time"}, "ends_at": {"type": "string", "format": "date-time", "nullable": true}, "price": {"type": "integer", "nullable": true}, "type": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}, "format": {"type": "string", "enum": ["offline", "online", "hybrid"], "nullable": true}, "metro": {"type": "string", "nullable": true}, "district": {"type": "string", "nullable": true}, "venue": {"type": "string", "nullable": true}, "organizer": {"type": "string"}, "registration": {"type": "string", "enum": ["open", "unknown", "closed"]}, "registration_deadline": {"type": "string", "format": "date-time", "nullable": true}, "status": {"type": "string", "enum": ["draft", "published", "cancelled"]}, "tags": {"type": "array", "items": {"type": "string"}}, "is_favorite": {"type": "boolean"}, "cover_url": {"type": "string", "format": "uri", "nullable": true}, "end_unknown": {"type": "boolean"}, "conflicts_with": {"type": "array", "items": {"type": "integer"}}}}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/plans/{event_id}/":
+    "put":
+      "summary": "Добавить в раздел «Личные планы»"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"event_id": {"type": "integer"}, "enabled": {"type": "boolean"}, "is_favorite": {"type": "boolean"}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+    "delete":
+      "summary": "Убрать из раздела «Личные планы»"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/attendance/{event_id}/":
+    "put":
+      "summary": "Добавить в раздел «Посещения»"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"event_id": {"type": "integer"}, "enabled": {"type": "boolean"}, "is_favorite": {"type": "boolean"}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+    "delete":
+      "summary": "Убрать из раздела «Посещения»"
+      "parameters": [{"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/activity/":
+    "get":
+      "summary": "Личная история посещений"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Event"}}, "by_type": {"type": "object"}, "by_tag": {"type": "object"}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/collections/":
+    "get":
+      "summary": "Коллекция. Личные записи"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Collection"}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+    "post":
+      "summary": "Коллекция. Создать"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 70}}, "required": ["name"]}}}
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Collection"}}}}
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Collection"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/collections/{id}/":
+    "patch":
+      "summary": "Коллекция. Изменить"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 70}}}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Collection"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+    "delete":
+      "summary": "Коллекция. Удалить или отменить"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/saved-searches/":
+    "get":
+      "summary": "Радар. Личные записи"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/SavedSearch"}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+    "post":
+      "summary": "Радар. Создать"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string"}, "filters": {"$ref": "#/components/schemas/EventFilters"}, "active": {"type": "boolean"}}, "required": ["name", "filters"]}}}
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SavedSearch"}}}}
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SavedSearch"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/saved-searches/{id}/":
+    "patch":
+      "summary": "Радар. Изменить"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string"}, "filters": {"$ref": "#/components/schemas/EventFilters"}, "active": {"type": "boolean"}}}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SavedSearch"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+    "delete":
+      "summary": "Радар. Удалить или отменить"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/reminders/":
+    "get":
+      "summary": "Напоминание. Личные записи"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Reminder"}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+    "post":
+      "summary": "Напоминание. Создать"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"event_id": {"type": "integer"}, "kind": {"type": "string", "enum": ["event", "deadline"]}, "preset": {"type": "string", "enum": ["week", "day", "morning", "3h", "1h", "custom"]}, "scheduled_at": {"type": "string", "format": "date-time"}}, "required": ["event_id"]}}}
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Reminder"}}}}
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Reminder"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/reminders/{id}/":
+    "patch":
+      "summary": "Напоминание. Изменить"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"event_id": {"type": "integer"}, "kind": {"type": "string", "enum": ["event", "deadline"]}, "preset": {"type": "string", "enum": ["week", "day", "morning", "3h", "1h", "custom"]}, "scheduled_at": {"type": "string", "format": "date-time"}}}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Reminder"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+    "delete":
+      "summary": "Напоминание. Удалить или отменить"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/collections/{id}/events/{event_id}/":
+    "put":
+      "summary": "Добавить в коллекцию"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Collection"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+    "delete":
+      "summary": "Исключить из коллекции"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "event_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/notifications/":
+    "get":
+      "summary": "Личные уведомления"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "event_id": {"type": "integer", "nullable": true}, "proposal_id": {"type": "integer", "nullable": true}, "message": {"type": "string"}, "state": {"type": "string"}}}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/friend-links/":
+    "post":
+      "summary": "Создать личную ссылку"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"type": "object", "properties": {"token": {"type": "string"}, "start_param": {"type": "string"}, "url": {"type": "string", "format": "uri", "nullable": true}, "expires_at": {"type": "string", "format": "date-time"}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/friend-links/preview/":
+    "post":
+      "summary": "Открыть профиль по ссылке"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 16, "maxLength": 128}}, "required": ["token"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/friend-requests/":
+    "get":
+      "summary": "Открытые запросы дружбы"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Friendship"}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+    "post":
+      "summary": "Отправить запрос дружбы"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 16, "maxLength": 128}}, "required": ["token"]}}}
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Friendship"}}}}
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Friendship"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/friend-requests/{id}/":
+    "patch":
+      "summary": "Принять или отклонить запрос"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"status": {"type": "string", "enum": ["accepted", "declined"]}}, "required": ["status"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Friendship"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/friends/":
+    "get":
+      "summary": "Список друзей"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Friendship"}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+  "/friends/{id}/":
+    "delete":
+      "summary": "Завершить дружбу"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/teams/":
+    "get":
+      "summary": "Список моих команд"
+      "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Team"}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+    "post":
+      "summary": "Создать команду"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 80}, "description": {"type": "string", "maxLength": 500}, "emoji": {"type": "string"}, "avatar_url": {"type": "string", "format": "uri"}}, "required": ["name"]}}}
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamDetail"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+  "/teams/{id}/":
+    "get":
+      "summary": "Команда, роли и состав"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamDetail"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+    "patch":
+      "summary": "Изменить команду"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 80}, "description": {"type": "string", "maxLength": 500}, "emoji": {"type": "string"}, "avatar_url": {"type": "string", "format": "uri"}}}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamDetail"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+    "delete":
+      "summary": "Удалить команду"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"confirm": {"type": "boolean", "enum": [true]}}, "required": ["confirm"]}}}
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/teams/{id}/transfer/":
+    "post":
+      "summary": "Передать владение"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"user_id": {"type": "integer"}}, "required": ["user_id"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamDetail"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/teams/{id}/members/{user_id}/":
+    "patch":
+      "summary": "Изменить системную роль"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "user_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"role": {"type": "string", "enum": ["admin", "member"]}}, "required": ["role"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"user_id": {"type": "integer"}, "role": {"type": "string", "enum": ["owner", "admin", "member"]}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+    "delete":
+      "summary": "Выйти или убрать участника"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "user_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/teams/{id}/invites/":
+    "post":
+      "summary": "Создать одноразовое приглашение"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"type": "object", "properties": {"id": {"type": "integer"}, "token": {"type": "string"}, "start_param": {"type": "string"}, "url": {"type": "string", "format": "uri", "nullable": true}, "expires_at": {"type": "string", "format": "date-time"}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/invites/{id}/":
+    "delete":
+      "summary": "Отозвать приглашение"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/invites/preview/":
+    "post":
+      "summary": "Проверить приглашение без вступления"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 16, "maxLength": 128}}, "required": ["token"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string"}, "emoji": {"type": "string", "nullable": true}, "avatar_url": {"type": "string", "format": "uri", "nullable": true}, "member_count": {"type": "integer"}, "expires_at": {"type": "string", "format": "date-time"}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/invites/accept/":
+    "post":
+      "summary": "Вступить по приглашению"
+      "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 16, "maxLength": 128}}, "required": ["token"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamDetail"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/teams/{id}/tags/":
+    "post":
+      "summary": "Создать метку"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 24}, "emoji": {"type": "string"}, "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}}, "required": ["name", "color"]}}}
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Tag"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/teams/{id}/tags/{tag_id}/":
+    "patch":
+      "summary": "Изменить метку"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "tag_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 24}, "emoji": {"type": "string"}, "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}}}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Tag"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+    "delete":
+      "summary": "Удалить метку"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "tag_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/teams/{id}/members/{user_id}/tags/":
+    "put":
+      "summary": "Заменить метки участника"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "user_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"tag_ids": {"type": "array", "items": {"type": "integer"}}}, "required": ["tag_ids"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"tags": {"type": "array", "items": {"$ref": "#/components/schemas/Tag"}}}}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "403": {"description": "Действие недоступно или отсутствует CSRF", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "permission_denied", "message": "Действие недоступно или отсутствует CSRF", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/teams/{id}/my-tags/{tag_id}/":
+    "delete":
+      "summary": "Снять свою метку"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "tag_id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "responses":
+        "204": {"description": "Готово"}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/teams/{id}/proposals/":
+    "get":
+      "summary": "Предложения команды"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Proposal"}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+    "post":
+      "summary": "Предложить событие"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"event_id": {"type": "integer"}, "comment": {"type": "string", "maxLength": 300}}, "required": ["event_id"]}}}
+      "responses":
+        "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Proposal"}}}}
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Proposal"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/proposals/{id}/":
+    "get":
+      "summary": "Открыть голосование"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Proposal"}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/proposals/{id}/vote/":
+    "put":
+      "summary": "Установить свой голос"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
+      "requestBody":
+        "required": true
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"choice": {"type": "string", "enum": ["yes", "maybe", "no"]}}, "required": ["choice"]}}}
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProposalResult"}, "example": {"id": 42, "status": "accepted", "team_id": 1, "event_id": 101, "event_title": "AI Lab", "deadline": "2026-12-20T10:00:00+03:00", "author_id": 1, "yes_count": 3, "total": 3, "plan_id": 8}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+        "409": {"description": "Состояние уже изменилось", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "conflict", "message": "Состояние уже изменилось", "fields": {}}}}}
+  "/teams/{id}/plans/":
+    "get":
+      "summary": "Расписание и открытые предложения команды"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "status": {"type": "string", "enum": ["open", "accepted", "expired", "cancelled"]}, "team_id": {"type": "integer"}, "event_id": {"type": "integer"}, "event_title": {"type": "string"}, "deadline": {"type": "string", "format": "date-time"}, "author_id": {"type": "integer"}, "yes_count": {"type": "integer"}, "total": {"type": "integer"}, "plan_id": {"type": "integer", "nullable": true}, "comment": {"type": "string"}, "can_vote": {"type": "boolean"}, "votes": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "display_name": {"type": "string"}, "photo_url": {"type": "string", "format": "uri", "nullable": true}, "choice": {"type": "string", "enum": ["yes", "maybe", "no"], "nullable": true}}}}, "actions": {"type": "object", "properties": {"registration_url": {"type": "string", "format": "uri", "nullable": true}, "registration": {"type": "string", "enum": ["open", "unknown", "closed"]}, "calendar_url": {"type": "string"}, "reminders_url": {"type": "string"}, "captain_instructions": {"type": "string", "nullable": true}}, "nullable": true}, "event": {"$ref": "#/components/schemas/Event"}}}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+  "/teams/{id}/matches/":
+    "get":
+      "summary": "Совпадение навыков команды"
+      "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "responses":
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"type": "object", "properties": {"event": {"$ref": "#/components/schemas/Event"}, "match": {"type": "object", "properties": {"score": {"type": "integer", "nullable": true}, "size_fits": {"type": "boolean"}, "size_known": {"type": "boolean"}, "covered": {"type": "array", "items": {"type": "string"}}, "missing": {"type": "array", "items": {"type": "string"}}, "total_skills": {"type": "integer"}, "covered_count": {"type": "integer"}}}}}}}, "required": ["count", "next", "results"]}}}}
+        "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
+        "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
+"components":
+  "securitySchemes":
+    "session":
+      "type": "apiKey"
+      "in": "cookie"
+      "name": "sessionid"
+      "description": "Cookie выдаётся сервером после входа. Для изменений также отправляется X-CSRFToken."
+  "schemas":
+    "Error":
+      "type": "object"
+      "properties":
+        "code": {"type": "string"}
+        "message": {"type": "string"}
+        "fields": {"type": "object"}
+      "required": ["code", "message", "fields"]
+    "Event":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "title": {"type": "string"}
+        "starts_at": {"type": "string", "format": "date-time"}
+        "ends_at": {"type": "string", "format": "date-time", "nullable": true}
+        "price": {"type": "integer", "nullable": true}
+        "type": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}
+        "format": {"type": "string", "enum": ["offline", "online", "hybrid"], "nullable": true}
+        "metro": {"type": "string", "nullable": true}
+        "district": {"type": "string", "nullable": true}
+        "venue": {"type": "string", "nullable": true}
+        "organizer": {"type": "string"}
+        "registration": {"type": "string", "enum": ["open", "unknown", "closed"]}
+        "registration_deadline": {"type": "string", "format": "date-time", "nullable": true}
+        "status": {"type": "string", "enum": ["draft", "published", "cancelled"]}
+        "tags": {"type": "array", "items": {"type": "string"}}
+        "is_favorite": {"type": "boolean"}
+        "cover_url": {"type": "string", "format": "uri", "nullable": true}
+      "required": ["id", "title", "starts_at", "type", "price", "format", "tags", "registration", "is_favorite"]
+    "EventDetail":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "title": {"type": "string"}
+        "starts_at": {"type": "string", "format": "date-time"}
+        "ends_at": {"type": "string", "format": "date-time", "nullable": true}
+        "price": {"type": "integer", "nullable": true}
+        "type": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}
+        "format": {"type": "string", "enum": ["offline", "online", "hybrid"], "nullable": true}
+        "metro": {"type": "string", "nullable": true}
+        "district": {"type": "string", "nullable": true}
+        "venue": {"type": "string", "nullable": true}
+        "organizer": {"type": "string"}
+        "registration": {"type": "string", "enum": ["open", "unknown", "closed"]}
+        "registration_deadline": {"type": "string", "format": "date-time", "nullable": true}
+        "status": {"type": "string", "enum": ["draft", "published", "cancelled"]}
+        "tags": {"type": "array", "items": {"type": "string"}}
+        "is_favorite": {"type": "boolean"}
+        "cover_url": {"type": "string", "format": "uri", "nullable": true}
+        "description": {"type": "string"}
+        "registration_url": {"type": "string", "format": "uri", "nullable": true}
+        "online_url": {"type": "string", "format": "uri", "nullable": true}
+        "requirements": {"type": "string"}
+        "team_min": {"type": "integer", "nullable": true}
+        "team_max": {"type": "integer", "nullable": true}
+        "levels": {"type": "array", "items": {"type": "string"}}
+        "goals": {"type": "array", "items": {"type": "string"}}
+        "required_skills": {"type": "array", "items": {"type": "string"}}
+        "captain_instructions": {"type": "string", "nullable": true}
+        "verified_at": {"type": "string", "format": "date-time", "nullable": true}
+        "sources": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "url": {"type": "string", "format": "uri"}, "verified_at": {"type": "string", "format": "date-time"}, "demo": {"type": "boolean"}}, "required": ["name", "url"]}}
+      "required": ["id", "title", "starts_at", "type", "price", "format", "tags", "registration", "is_favorite"]
+    "User":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "display_name": {"type": "string"}
+        "photo_url": {"type": "string", "format": "uri", "nullable": true}
+      "required": ["id", "display_name"]
+    "Team":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "name": {"type": "string"}
+        "description": {"type": "string"}
+        "emoji": {"type": "string", "nullable": true}
+        "avatar_url": {"type": "string", "format": "uri", "nullable": true}
+        "member_count": {"type": "integer"}
+        "my_role": {"type": "string", "enum": ["owner", "admin", "member"]}
+      "required": ["id", "name", "my_role"]
+    "TeamDetail":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "name": {"type": "string"}
+        "description": {"type": "string"}
+        "emoji": {"type": "string", "nullable": true}
+        "avatar_url": {"type": "string", "format": "uri", "nullable": true}
+        "member_count": {"type": "integer"}
+        "my_role": {"type": "string", "enum": ["owner", "admin", "member"]}
+        "members": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "display_name": {"type": "string"}, "photo_url": {"type": "string", "format": "uri", "nullable": true}, "role": {"type": "string", "enum": ["owner", "admin", "member"]}, "tags": {"type": "array", "items": {"$ref": "#/components/schemas/Tag"}}}}}
+        "tags": {"type": "array", "items": {"$ref": "#/components/schemas/Tag"}}
+    "Tag":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "name": {"type": "string"}
+        "emoji": {"type": "string", "nullable": true}
+        "color": {"type": "string"}
+      "required": ["id", "name", "color"]
+    "ProposalResult":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "status": {"type": "string", "enum": ["open", "accepted", "expired", "cancelled"]}
+        "team_id": {"type": "integer"}
+        "event_id": {"type": "integer"}
+        "event_title": {"type": "string"}
+        "deadline": {"type": "string", "format": "date-time"}
+        "author_id": {"type": "integer"}
+        "yes_count": {"type": "integer"}
+        "total": {"type": "integer"}
+        "plan_id": {"type": "integer", "nullable": true}
+      "required": ["id", "status", "yes_count", "total", "plan_id"]
+    "Proposal":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "status": {"type": "string", "enum": ["open", "accepted", "expired", "cancelled"]}
+        "team_id": {"type": "integer"}
+        "event_id": {"type": "integer"}
+        "event_title": {"type": "string"}
+        "deadline": {"type": "string", "format": "date-time"}
+        "author_id": {"type": "integer"}
+        "yes_count": {"type": "integer"}
+        "total": {"type": "integer"}
+        "plan_id": {"type": "integer", "nullable": true}
+        "comment": {"type": "string"}
+        "can_vote": {"type": "boolean"}
+        "votes": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "display_name": {"type": "string"}, "photo_url": {"type": "string", "format": "uri", "nullable": true}, "choice": {"type": "string", "enum": ["yes", "maybe", "no"], "nullable": true}}}}
+        "actions": {"type": "object", "properties": {"registration_url": {"type": "string", "format": "uri", "nullable": true}, "registration": {"type": "string", "enum": ["open", "unknown", "closed"]}, "calendar_url": {"type": "string"}, "reminders_url": {"type": "string"}, "captain_instructions": {"type": "string", "nullable": true}}, "nullable": true}
+      "required": ["id", "status", "votes", "yes_count", "total", "plan_id"]
+    "Reminder":
+      "type": "object"
+      "properties":
+        "event_id": {"type": "integer"}
+        "kind": {"type": "string", "enum": ["event", "deadline"]}
+        "preset": {"type": "string", "enum": ["week", "day", "morning", "3h", "1h", "custom"]}
+        "scheduled_at": {"type": "string", "format": "date-time"}
+        "id": {"type": "integer"}
+        "state": {"type": "string", "enum": ["pending", "processing", "sent", "cancelled", "failed", "unknown", "demo", "skipped"]}
+        "needs_review": {"type": "boolean"}
+    "Preference":
+      "type": "object"
+      "properties":
+        "interests": {"type": "array", "items": {"type": "string"}}
+        "level": {"type": "string"}
+        "goals": {"type": "array", "items": {"type": "string"}}
+        "time_from": {"type": "string", "nullable": true}
+        "time_to": {"type": "string", "nullable": true}
+        "budget": {"type": "integer", "nullable": true}
+        "hard_budget": {"type": "integer", "nullable": true}
+        "formats": {"type": "array", "items": {"type": "string", "enum": ["offline", "online", "hybrid"]}}
+    "Match":
+      "type": "object"
+      "properties":
+        "score": {"type": "integer", "nullable": true}
+        "matched": {"type": "array", "items": {"type": "string"}}
+        "missing": {"type": "array", "items": {"type": "string"}}
+        "unknown": {"type": "array", "items": {"type": "string"}}
+        "checked_count": {"type": "integer"}
+        "criteria_count": {"type": "integer"}
+        "insufficient_data": {"type": "boolean"}
+    "EventFilters":
+      "type": "object"
+      "properties":
+        "q": {"type": "string"}
+        "type": {"type": "array", "items": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}}
+        "tag": {"type": "array", "items": {"type": "string"}}
+        "date_from": {"type": "string", "format": "date"}
+        "date_to": {"type": "string", "format": "date"}
+        "time_from": {"type": "string"}
+        "format": {"type": "array", "items": {"type": "string", "enum": ["offline", "online", "hybrid"]}}
+        "price_max": {"type": "integer"}
+        "metro": {"type": "array", "items": {"type": "string"}}
+        "district": {"type": "array", "items": {"type": "string"}}
+        "level": {"type": "array", "items": {"type": "string"}}
+        "team_size": {"type": "integer"}
+        "registration": {"type": "array", "items": {"type": "string", "enum": ["open", "unknown", "closed"]}}
+        "sort": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline"]}
+        "quick": {"type": "string", "enum": ["today", "tomorrow", "weekend"]}
+        "class_end": {"type": "string"}
+        "travel_minutes": {"type": "integer"}
+    "Collection":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "name": {"type": "string"}
+        "event_ids": {"type": "array", "items": {"type": "integer"}}
+    "SavedSearch":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "name": {"type": "string"}
+        "filters": {"$ref": "#/components/schemas/EventFilters"}
+        "active": {"type": "boolean"}
+        "active_since": {"type": "string", "format": "date-time"}
+    "Friendship":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "status": {"type": "string", "enum": ["pending", "accepted", "declined"]}
+        "requested_by": {"type": "integer"}
+        "user": {"$ref": "#/components/schemas/User"}
+    "Profile":
+      "type": "object"
+      "properties":
+        "id": {"type": "integer"}
+        "display_name": {"type": "string"}
+        "photo_url": {"type": "string", "format": "uri", "nullable": true}
+        "notify": {"type": "boolean"}
+        "bot_can_message": {"type": "boolean"}
+        "share_skills": {"type": "boolean"}
+        "skills": {"type": "array", "items": {"type": "string"}}
+        "preferences": {"$ref": "#/components/schemas/Preference"}

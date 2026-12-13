@@ -14,22 +14,48 @@ import os
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_DIR = BASE_DIR.parent
+load_dotenv(REPO_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+DEBUG = (os.environ.get('DJANGO_DEBUG') or '1') == '1'
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured('Set DJANGO_SECRET_KEY when DJANGO_DEBUG is disabled.')
     SECRET_KEY = 'public-placeholder-for-local-django-development-only'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [host.strip() for host in (os.environ.get('DJANGO_ALLOWED_HOSTS') or (
+    'localhost,127.0.0.1' if DEBUG else ''
+)).split(',') if host.strip()]
+TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+TELEGRAM_BOT_USERNAME = os.environ.get('TELEGRAM_BOT_USERNAME', '').lstrip('@')
+TELEGRAM_MINI_APP_URL = os.environ.get('TELEGRAM_MINI_APP_URL', '')
+SYNAPSE_DEMO = DEBUG and os.environ.get('SYNAPSE_DEMO', '0') == '1'
+SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_FAILURE_VIEW = 'events.api_errors.csrf_failure'
+if os.environ.get('DJANGO_TRUST_PROXY') == '1':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+STATIC_ROOT = REPO_DIR / 'staticfiles'
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['events.session.SessionAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'URL_FORMAT_OVERRIDE': None,
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'EXCEPTION_HANDLER': 'events.api_errors.handle_exception',
+}
 
 
 # Application definition
@@ -41,7 +67,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'events'
+    'rest_framework',
+    'events',
 ]
 
 MIDDLEWARE = [
@@ -80,7 +107,10 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': os.environ.get('DJANGO_DB_PATH') or REPO_DIR / (
+            'db.demo.sqlite3' if SYNAPSE_DEMO else 'db.sqlite3'
+        ),
+        'OPTIONS': {'timeout': 15, 'transaction_mode': 'IMMEDIATE'},
     }
 }
 
