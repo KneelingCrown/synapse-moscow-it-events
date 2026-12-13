@@ -34,7 +34,7 @@ python manage.py import_events input.json --source source-a
 python manage.py import_events input.csv --source source-b
 python manage.py list_events --format offline --price-max 0
 python manage.py show_event_sources 1
-python manage.py test events
+python manage.py test events.tests
 ```
 
 В деморежиме можно прогнать планировщик командой `python manage.py send_notifications`. Доставка в Telegram в этом режиме заменяется состоянием `demo` для пользователей, включивших напоминания.
