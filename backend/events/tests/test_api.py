@@ -110,10 +110,10 @@ class AppTest(TestCase):
                    "title": "Инженерный митап", "starts_at": start, "organizer": "МАИ",
                    "format": "offline", "city": "Москва", "venue": "Площадка"}
             first.write_text(json.dumps([row, {**row, "external_key": "id-2", "starts_at": alt},
-                                         {**row, "external_key": "bad", "starts_at": "never"}]))
+                                         {**row, "external_key": "bad", "starts_at": "never"}]), encoding="utf-8")
             second = Path(target) / "two.csv"
             second.write_text("external_id;url;title;start;organizer;format;city;venue\n"
-                              f"id-b;https://example.org/1;  ИНЖЕНЕРНЫЙ МИТАП ;{start};МАИ;offline;Москва;Площадка\n")
+                              f"id-b;https://example.org/1;  ИНЖЕНЕРНЫЙ МИТАП ;{start};МАИ;offline;Москва;Площадка\n", encoding="utf-8")
             for _ in range(2):
                 out, errors = StringIO(), StringIO()
                 call_command("import_events", str(first), source="a", stdout=out, stderr=errors)
@@ -130,7 +130,7 @@ class AppTest(TestCase):
             self.assertEqual(len(data["sources"]), 2)
             self.assertEqual(Event.objects.filter(title="Инженерный митап").count(), 2)
             row["venue"] = "Другой зал"
-            first.write_text(json.dumps([row]))
+            first.write_text(json.dumps([row]), encoding="utf-8")
             call_command("import_events", str(first), source="a", stdout=StringIO())
             self.assertEqual(Event.objects.get(pk=original.event_id).venue, "Площадка")
             approve_origin(original.pk)
