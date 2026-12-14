@@ -1,3 +1,6 @@
+import { Check, Meter } from './Indicators'
+import { feedback } from './motion.ts'
+import { TeamSkills, type SkillProfile } from './Skills'
 import { Schedule } from './Schedule'
 import { useState } from 'react'
 import { ApiError, write } from './api/catalog'
@@ -7,7 +10,7 @@ import { Wait, Copy, EventLink, ErrorLine } from './Shared'
 import type { EventSummary } from './api/events'
 import { Participation } from './Participation'
 
-type Tag = { id: number; name: string; emoji: string; color: string }
+type Tag = { id: number; name: string; emoji: string | null; color: string }
 type Member = User & { role: string; tags: Tag[] }
 type FullTeam = Team & { members: Member[]; tags: Tag[] }
 type Proposal = {
@@ -38,6 +41,14 @@ const statuses: Record<string, string> = {
   expired: 'Не согласовано · срок истёк',
   cancelled: 'Опрос отменён',
 }
+function tagName(tag: Tag) {
+  return [tag.emoji, tag.name].filter(Boolean).join(' ')
+}
+
+function teamName(team: Team) {
+  return [team.tag && '[' + team.tag + ']', team.emoji, team.name].filter(Boolean).join(' ')
+}
+
 export function Teams({ eventId }: { eventId?: number }) {
   const teams = useList<Team>('teams/')
   const a = useAction()
@@ -54,9 +65,8 @@ export function Teams({ eventId }: { eventId?: number }) {
       ) : teams.data.length ? (
         teams.data.map((t) => (
           <button className="item" key={t.id} onClick={() => enter(t.id)}>
-            <strong>
-              {t.emoji} {t.name} →
-            </strong>
+            <strong>{teamName(t)} →</strong>
+            {t.description && <span>{t.description}</span>}
             <small>
               {roles[t.my_role]} · Участников: {t.member_count}
             </small>
@@ -72,20 +82,29 @@ export function Teams({ eventId }: { eventId?: number }) {
           onSubmit={(e) => {
             e.preventDefault()
             const data = Object.fromEntries(new FormData(e.currentTarget))
+            if (!data.tag) delete data.tag
             a.run(async () => enter((await write<Team>('teams/', 'POST', data)).id))
           }}
         >
+          {(import.meta.env.VITE_TEAM_TAG === 'true' || teams.data?.some((t) => 'tag' in t)) && (
+            <label>
+              Тег команды (необязательно)
+              <input
+                name="tag"
+                maxLength={5}
+                pattern="[^\[\]\s]{1,5}"
+                title="До 5 символов без пробелов и скобок"
+                placeholder="Например, SYN…"
+              />
+            </label>
+          )}
           <label>
             Название
-            <input required maxLength={80} name="name" placeholder="Например, SYNAPSE…" />
+            <input required maxLength={80} name="name" placeholder="Например, SYNAPSE ❤️…" />
           </label>
           <label>
             Описание
             <input name="description" maxLength={500} />
-          </label>
-          <label>
-            Эмодзи
-            <input name="emoji" maxLength={8} />
           </label>
           <button disabled={a.busy} className="solid">
             Создать
@@ -109,7 +128,7 @@ export function Teams({ eventId }: { eventId?: number }) {
             Ссылка или код
             <input value={code} required onChange={(e) => setCode(e.target.value)} />
           </label>
-          <button>Проверить приглашение</button>
+          <button className="solid">Проверить приглашение</button>
         </form>
       </details>
       <ErrorLine message={a.error} />
@@ -125,7 +144,7 @@ export function Invite({ token }: { token: string }) {
       <h1>Приглашение</h1>
       {preview ? (
         <div className="sheet">
-          <h2>{preview.name}</h2>
+          <h2>{teamName(preview)}</h2>
           <p>
             Участников: {preview.member_count} · Действует до {date(preview.expires_at)}
           </p>
@@ -160,7 +179,7 @@ function InviteTools({ id }: { id: number }) {
   return (
     <details>
       <summary>Пригласить участников</summary>
-      <p>Для каждого участника создайте отдельную ссылку. Она работает один раз.</p>
+      <p>Одна ссылка действует для одного участника.</p>
       <button
         className="solid"
         disabled={a.busy}
@@ -197,7 +216,7 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
   const base = 'teams/' + id + '/'
   const team = useData<FullTeam>(base, 5000)
   const proposals = useList<Proposal>(base + 'proposals/', 4500)
-  const me = useData<User>('me/')
+  const me = useData<User & SkillProfile>('me/')
   const [tab, set] = useState('Предложения')
   const a = useAction()
   const t = team.data
@@ -211,9 +230,7 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
   return (
     <div className="space">
       <a href="#teams">← Команды</a>
-      <h1>
-        {t.emoji} {t.name}
-      </h1>
+      <h1>{teamName(t)}</h1>
       <small>
         {roles[t.my_role]} · Участников: {t.member_count}
       </small>
@@ -236,7 +253,7 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
       {tab === 'Участники' ? (
         <Members team={t} me={me.data?.id} refresh={team.refresh} />
       ) : tab === 'Подбор' ? (
-        <Matches teamId={id} />
+        <Matches teamId={id} profile={me.data} refresh={me.refresh} />
       ) : tab === 'Планы' ? (
         <TeamPlans id={id} />
       ) : !proposals.data ? (
@@ -257,6 +274,8 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
         <details>
           <summary>Управление командой</summary>
           <button
+            className="danger"
+            disabled={a.busy}
             onClick={() => {
               if (confirm('Удалить команду «' + t.name + '»?'))
                 a.run(async () => {
@@ -280,7 +299,7 @@ function ProposalForm({ team, eventId }: { team: Team; eventId: number }) {
   return (
     <div className="sheet">
       {e.data ? <EventLink event={e.data} /> : <Wait state={e} />}
-      <p>Голосуют текущие участники ({team.member_count}). Пригласите всех до начала опроса.</p>
+      <p>Голосуют только текущие участники ({team.member_count}).</p>
       {e.data && (
         <small>
           Голосование до{' '}
@@ -337,7 +356,7 @@ export function Vote({ id }: { id: number }) {
         <h2 aria-live="polite">
           {p.yes_count} из {p.total} согласны
         </h2>
-        <progress aria-label="Согласны" value={p.yes_count} max={p.total} />
+        <Meter label="Согласны" value={p.yes_count} max={p.total} />
         {p.votes.map((v) => (
           <div key={v.id} className="pair">
             <span>
@@ -358,6 +377,7 @@ export function Vote({ id }: { id: number }) {
                   a.run(async () => {
                     try {
                       await write(path + 'vote/', 'PUT', { choice })
+                      feedback()
                     } catch (e) {
                       if (!(e instanceof ApiError && e.code === 'vote_closed')) throw e
                     } finally {
@@ -380,7 +400,10 @@ export function Vote({ id }: { id: number }) {
       )}
       {p.status === 'accepted' && (
         <>
-          <p>План команды создан. Регистрация проходит у организатора.</p>
+          <div className="agreement" role="status">
+            <strong><Check />План команды создан</strong>
+            <small>Регистрация проходит у организатора.</small>
+          </div>
           {p.actions?.captain_instructions && <p>{p.actions.captain_instructions}</p>}
           <Accepted id={p.event_id} />
         </>
@@ -406,8 +429,17 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
   const a = useAction()
   const [color, pick] = useState('#49edff')
   const [name, type] = useState('')
-  const [emoji, emojiSet] = useState('')
   const [edit, editing] = useState(0)
+  const original = t.tags.find((tag) => tag.id === edit)
+  // Старый символ мог храниться отдельно от уже заполненного названия.
+  const legacyPrefix = original?.emoji && tagName(original).length > 24 ? original.emoji : ''
+  function tagFields() {
+    if (!original?.emoji || legacyPrefix) return { name, color }
+    const prefix = original.emoji + ' '
+    return name.startsWith(prefix) && name.slice(prefix.length).trim()
+      ? { name: name.slice(prefix.length), color }
+      : { name, color, emoji: '' }
+  }
   function change(path: string, method: string, data?: object, exit = false) {
     a.run(async () => {
       await write(base + path, method, data)
@@ -431,7 +463,7 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
             <div className="switches">
               {m.tags.map((tag) => (
                 <span key={tag.id} style={{ borderLeft: '4px solid ' + tag.color, paddingLeft: 6 }}>
-                  {tag.emoji} {tag.name}
+                  {tagName(tag)}
                 </span>
               ))}
             </div>
@@ -475,7 +507,7 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
                       }
                     >
                       {ids.includes(tag.id) ? '✓ ' : ''}
-                      {tag.name}
+                      {tagName(tag)}
                     </button>
                   ))}
                 </div>
@@ -505,12 +537,11 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
               <button
                 onClick={() => {
                   editing(v.id)
-                  type(v.name)
+                  type(tagName(v).length > 24 ? v.name : tagName(v))
                   pick(v.color)
-                  emojiSet(v.emoji || '')
                 }}
               >
-                {v.name} · Изменить
+                {tagName(v)} · Изменить
               </button>
               <button
                 onClick={() => confirm('Удалить метку?') && change('tags/' + v.id + '/', 'DELETE')}
@@ -524,13 +555,12 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
             onSubmit={(ev) => {
               ev.preventDefault()
               a.run(async () => {
-                await write(base + 'tags/' + (edit ? edit + '/' : ''), edit ? 'PATCH' : 'POST', {
-                  name,
-                  emoji,
-                  color,
-                })
+                await write(
+                  base + 'tags/' + (edit ? edit + '/' : ''),
+                  edit ? 'PATCH' : 'POST',
+                  tagFields(),
+                )
                 type('')
-                emojiSet('')
                 editing(0)
                 refresh()
               })
@@ -538,27 +568,36 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
           >
             <label>
               Название метки
-              <input required maxLength={24} value={name} onChange={(e) => type(e.target.value)} />
-            </label>
-            <label>
-              Символ
-              <input maxLength={16} value={emoji} onChange={(e) => emojiSet(e.target.value)} />
+              <input
+                name="tagName"
+                required
+                maxLength={24}
+                placeholder="Например, Дизайн 🎨…"
+                value={name}
+                onChange={(e) => type(e.target.value)}
+              />
             </label>
             <label>
               Цвет
               <input type="color" value={color} onChange={(e) => pick(e.target.value)} />
             </label>
             <b style={{ borderLeft: '5px solid ' + color, paddingLeft: 8 }}>
-              {emoji} {name || 'Пример'}
+              {legacyPrefix} {name || 'Пример'}
             </b>
-            <button>{edit ? 'Сохранить метку' : 'Создать метку'}</button>
+            <button className="solid" disabled={a.busy}>
+              {edit ? 'Сохранить метку' : 'Создать метку'}
+            </button>
           </form>
         </details>
       )}
     </>
   )
 }
-function Matches({ teamId }: { teamId: number }) {
+function Matches({ teamId, profile, refresh }: {
+  teamId: number
+  profile?: SkillProfile
+  refresh: () => void
+}) {
   const data = useList<{
     event: EventSummary
     match: { score: number | null; covered: string[]; missing: string[]; size_known: boolean }
@@ -566,16 +605,26 @@ function Matches({ teamId }: { teamId: number }) {
   if (!data.data) return <Wait state={data} />
   return (
     <>
-      <p>Учитываются только навыки, которыми участники разрешили делиться.</p>
+      {profile && (
+        <TeamSkills profile={profile} saved={() => {
+          refresh()
+          data.refresh()
+        }} />
+      )}
+      {!data.data.length && <p>Нет событий для текущего состава команды.</p>}
       {data.data.map(({ event, match: m }) => (
         <div className="sheet" key={event.id}>
           <EventLink event={event} />
-          <b>{m.score === null ? 'Недостаточно данных' : m.score + '% совпадения'}</b>
-          <small>
-            {m.size_known ? 'Размер подходит' : 'Размер не указан'} · Есть:{' '}
-            {m.covered.join(', ') || '—'} · Не хватает: {m.missing.join(', ') || '—'}
-          </small>
-          <a href={'#team/' + teamId + '/' + event.id}>Предложить</a>
+          {m.score !== null && <b>{m.score}% совпадения по навыкам</b>}
+          {m.score !== null && <Meter label="Совпадение навыков" value={m.score} />}
+          {m.size_known && <small>Размер команды подходит</small>}
+          {!!m.covered.length && <small>Есть в команде · {m.covered.join(', ')}</small>}
+          {!!m.missing.length && (
+            <small>
+              {m.score === null ? 'Нужны навыки' : 'Не хватает'} · {m.missing.join(', ')}
+            </small>
+          )}
+          <a className="propose" href={'#team/' + teamId + '/' + event.id}>Предложить</a>
         </div>
       ))}
     </>
@@ -586,7 +635,7 @@ function TeamPlans({ id }: { id: number }) {
   if (!plans.data) return <Wait state={plans} />
   return (
     <>
-      {!plans.data.length && <p>Здесь появятся решения команды.</p>}
+      {!plans.data.length && <p>Командных планов пока нет.</p>}
       {
         <Schedule
           items={plans.data}

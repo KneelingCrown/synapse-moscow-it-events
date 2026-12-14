@@ -1,6 +1,7 @@
 import { catalogParams, changeFilter } from './api/filters'
 import { Collections } from './EventTools'
 import { Extra, Feed, SaveSearch } from './Discovery'
+import { feedback, transition } from './motion.ts'
 import { Workspace, Navigation } from './Workspace'
 import { launchPath } from './useData'
 import { nextPage } from './api/catalog'
@@ -67,6 +68,7 @@ export default function App() {
   const [feed, showFeed] = useState(false)
   const [fav, tab] = useState(false)
   const [page, setPage] = useState<CatalogPage>()
+  const [sorts, setSorts] = useState({ popularity: false, scale: false })
   const [err, fail] = useState('')
   const [notice, say] = useState('')
   const [busy, lock] = useState(false)
@@ -114,7 +116,14 @@ export default function App() {
       : getEvents(new URLSearchParams(searchParams), ctrl.signal)
     task
       .then((data) => {
-        if (!ctrl.signal.aborted) setPage(data)
+        if (ctrl.signal.aborted) return
+        setPage(data)
+        if (!fav && data.results.length) {
+          setSorts({
+            popularity: data.results.some((e) => 'plans_count' in e),
+            scale: data.results.some((e) => 'expected_attendance' in e),
+          })
+        }
       })
       .catch((e) => {
         if (!ctrl.signal.aborted) fail(errorText(e))
@@ -139,14 +148,23 @@ export default function App() {
       }
       if (target && !history.state?.detail && (route || feed || fav))
         history.replaceState({ fromSection: true }, '')
-      open(target)
-      routeTo(workspaceRoute())
-      say('')
-      requestAnimationFrame(() => window.scrollTo(0, target ? 0 : history.state?.top || 0))
+      const nextRoute = workspaceRoute()
+      const top = target ? 0 : history.state?.top || 0
+      const move = () => {
+        open(target)
+        routeTo(nextRoute)
+        say('')
+      }
+      if (id && !target && !nextRoute && history.state?.top !== undefined) {
+        transition(move, id, undefined, top)
+      } else {
+        move()
+        requestAnimationFrame(() => window.scrollTo(0, top))
+      }
     }
     window.addEventListener('popstate', navigate)
     return () => window.removeEventListener('popstate', navigate)
-  }, [route, feed, fav, err])
+  }, [route, feed, fav, err, id])
   const update = useCallback(
     (key: string, value: string, multi = false) => {
       const params = changeFilter(api, key, value, multi)
@@ -199,6 +217,7 @@ export default function App() {
               ),
             },
         )
+      feedback()
       say(result.is_favorite ? 'Добавлено в избранное' : 'Убрано из избранного')
 
       return true
@@ -264,6 +283,18 @@ export default function App() {
   const listing = page?.results || []
   return (
     <div className={light ? styles.shell + ' ' + styles.light : styles.shell}>
+      <div
+        className={styles.launch}
+        aria-hidden="true"
+        onPointerDown={(event) => { event.currentTarget.style.display = 'none' }}
+      >
+        <svg width="78" height="66" viewBox="0 0 26 22" fill="currentColor">
+          <path d="M6 1h19l-5 6H1z" />
+          <path d="M6 8h14l5 6H11z" />
+          <path d="M5 15h20l-5 6H0z" />
+        </svg>
+        <strong>SYNAPSE</strong>
+      </div>
       <a
         className={styles.skip}
         href="#content"
@@ -324,9 +355,10 @@ export default function App() {
         <button
           aria-label="Сменить тему"
           className={styles.theme}
-          onClick={() => {
-            theme(!light)
-            localStorage.synapseTheme = light ? 'amoled' : 'white'
+          onClick={(event) => {
+            const next = localStorage.synapseTheme !== 'white'
+            localStorage.synapseTheme = next ? 'white' : 'amoled'
+            transition(() => theme(next), 'theme', event.currentTarget)
           }}
         >
           {light ? '☾' : '☼'}
@@ -375,7 +407,7 @@ export default function App() {
                 {chip('price_max', '0', 'Бесплатно')}
                 {chip('format', 'offline', 'Офлайн', true)}
               </div>
-              <details open={query.has('edit') || undefined}>
+              <details className="catalog-filters" open={query.has('edit') || undefined}>
                 <summary>
                   Фильтры
                   {activeFilters > 0 && <span className={styles.counter}>{activeFilters}</span>}
@@ -472,11 +504,20 @@ export default function App() {
                     onChange={(e) => update('sort', e.target.value)}
                   >
                     <option value="">По дате</option>
+                    {(sorts.popularity || query.get('sort') === 'popularity') && (
+                      <option value="popularity">По популярности</option>
+                    )}
+                    {(sorts.scale || query.get('sort') === 'scale') && (
+                      <option value="scale">По масштабу</option>
+                    )}
                     <option value="price">По цене</option>
                     <option value="deadline">По дедлайну</option>
                   </select>
                 )}
               </div>
+              {!page && !err && ready && (
+                <div className="loading-cards" aria-hidden="true"><i /><i /><i /></div>
+              )}
               {page && !listing.length && (
                 <div className={styles.facts}>
                   {fav
@@ -484,8 +525,8 @@ export default function App() {
                     : 'Совпадений нет. Измените фильтры или запрос.'}
                 </div>
               )}
-              {listing.map((e, i) => (
-                <article key={e.id} className={i === 0 ? styles.hero : styles.row}>
+              {listing.map((e) => (
+                <article key={e.id} className={e.is_large === true ? styles.hero : styles.row}>
                   <a
                     href={'#event/' + e.id}
                     onClick={(ev) => {
@@ -493,12 +534,13 @@ export default function App() {
                       ev.preventDefault()
                       history.replaceState({ top: window.scrollY }, '')
                       history.pushState({ detail: true }, '', '#event/' + e.id)
-                      open(e.id)
-                      say('')
-                      window.scrollTo(0, 0)
+                      transition(() => {
+                        open(e.id)
+                        say('')
+                      }, e.id)
                     }}
                   >
-                    <Cover event={e} compact={i !== 0} />
+                    <Cover event={e} compact={e.is_large !== true} />
                     <div className={styles.copy}>
                       <div className={styles.line}>{date(e.starts_at)} МСК</div>
                       <h2>{e.title}</h2>
@@ -539,6 +581,7 @@ export default function App() {
         </div>
         {id > 0 && ready && (
           <Detail
+            preview={listing.find((item) => item.id === id)}
             key={id}
             id={id}
             back={() => {

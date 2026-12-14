@@ -62,6 +62,7 @@ export type User = { id: number; display_name: string }
 export type Team = {
   id: number
   name: string
+  tag?: string | null
   member_count: number
   my_role: string
   emoji?: string
@@ -87,6 +88,10 @@ export function useClock() {
   return now
 }
 type TelegramActions = {
+  HapticFeedback?: {
+    notificationOccurred: (kind: 'success') => void
+    impactOccurred: (kind: 'light') => void
+  }
   requestWriteAccess?: (cb: (ok: boolean) => void) => void
   shareMessage?: (id: string, cb: (ok: boolean) => void) => void
 }

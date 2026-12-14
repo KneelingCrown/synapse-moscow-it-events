@@ -3,6 +3,9 @@ import { demoEvents, filterEvents } from './local.ts'
 export interface EventSummary {
   id: number
   title: string
+  is_large?: boolean
+  plans_count?: number
+  expected_attendance?: number | null
   starts_at: string
   ends_at?: string | null
   type: string
@@ -22,6 +25,7 @@ export interface EventSummary {
 
 export interface EventDetail extends EventSummary {
   description?: string
+  required_skills?: string[]
   requirements?: string
   team_min?: number | null
   team_max?: number | null

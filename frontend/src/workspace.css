@@ -51,7 +51,7 @@ nav.dock button {
   text-align: left;
 }
 .sheet .item,
-.sheet button:not(.solid, [aria-pressed='true']),
+:is(details, .sheet) button:where(:not(.solid, [aria-pressed='true'], [aria-expanded='true'], .month button)),
 .sheet input,
 .sheet select {
   background: var(--bg);
@@ -215,5 +215,226 @@ details.space[open] > summary::after {
   .item:hover,
   .switches button:hover {
     border-color: var(--a);
+  }
+}
+
+.team-action {
+  display: block;
+  text-align: center;
+  padding: 11px;
+  color: var(--fg);
+}
+.plan,
+.event-controls {
+  gap: 6px;
+}
+.plan > .item {
+  background: transparent;
+  border: 0;
+  padding: 6px 0;
+  border-radius: 8px;
+}
+.plan > .item:hover strong,
+.remove-plan:hover {
+  text-decoration: underline;
+}
+.space button.danger {
+  color: var(--danger);
+  border-color: currentColor;
+  width: 100%;
+}
+main button:enabled:hover:not(.danger) {
+  border-color: var(--m);
+}
+.remove-plan {
+  color: var(--fg);
+  font-size: 14px;
+}
+.event-actions {
+  gap: 4px;
+}
+.event-actions button {
+  padding: 8px 4px;
+  min-height: 44px;
+  font-size: clamp(12px, 3.6vw, 14px);
+}
+.event-actions button[aria-expanded='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.plan .conflict {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--sub) 11%, var(--p));
+  font-size: 14px;
+}
+.conflict strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sub);
+}
+.conflict svg {
+  flex-shrink: 0;
+}
+.conflict a {
+  padding: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 2px 8px;
+}
+.space .skill-options label,
+.space label.skill-consent {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  margin: 0;
+  cursor: pointer;
+}
+.skill-consent input {
+  flex-shrink: 0;
+}
+.space .sheet a.propose {
+  display: block;
+  padding: 11px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--fg);
+  background: var(--bg);
+}
+.space .sheet a.propose:hover {
+  border-color: var(--m);
+}
+
+.event-page, .month {
+  touch-action: pan-y pinch-zoom;
+}
+.done-mark {
+  vertical-align: middle;
+  margin-right: 6px;
+  color: var(--a);
+}
+.agreement {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--a) 10%, var(--p));
+}
+.meter {
+  height: 6px;
+  border-radius: 8px;
+  background: var(--edge);
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--sub), var(--a));
+  transform-origin: left;
+}
+.loading-cards i {
+  display: block;
+  height: 122px;
+  margin-top: 12px;
+  border-radius: 22px;
+  background: var(--p);
+  position: relative;
+  overflow: hidden;
+}
+.loading-cards i::before {
+  content: '';
+  position: absolute;
+  inset: 24px 18% 24px 16px;
+  background:
+    linear-gradient(var(--edge) 0 0) left center / 60px 60px,
+    linear-gradient(var(--edge) 0 0) 76px 15px / 55% 12px,
+    linear-gradient(var(--edge) 0 0) 76px 44px / 38% 9px;
+  background-repeat: no-repeat;
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='theme']::view-transition-old(root),
+  html[data-motion='theme']::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html[data-motion='theme']::view-transition-new(root) {
+    animation: reveal-theme 410ms cubic-bezier(0.25, 0.8, 0.3, 1) both;
+  }
+  @keyframes reveal-theme {
+    from { clip-path: circle(0 at var(--origin)); }
+    to { clip-path: circle(var(--radius) at var(--origin)); }
+  }
+  html[data-motion='event']::view-transition-group(cover) {
+    animation-duration: 330ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    overflow: clip;
+    border-radius: 18px;
+  }
+  html[data-motion='event']::view-transition-group(root) {
+    animation-duration: 200ms;
+  }
+  .meter span {
+    transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @starting-style {
+    .meter span { transform: scaleX(0) !important; }
+  }
+  .done-mark path {
+    stroke-dasharray: 1;
+    animation: sign 360ms ease-out;
+  }
+  @keyframes sign {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  .agreement {
+    animation: agreed 440ms ease-out;
+  }
+  @keyframes agreed {
+    from { transform: scale(0.96); opacity: 0; }
+    60% { transform: scale(1.015); }
+  }
+  .month[data-direction='1'], .month[data-direction='-1'] {
+    animation: slide-month 200ms ease-out;
+  }
+  .month[data-direction='-1'] { --slide: -18px; }
+  @keyframes slide-month {
+    from { opacity: 0; translate: var(--slide, 18px) 0; }
+  }
+  .loading-cards {
+    animation: wait-for-data 150ms steps(1, end) both;
+  }
+  @keyframes wait-for-data { from { opacity: 0; } to { opacity: 1; } }
+  .loading-cards i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, var(--edge), transparent 70%);
+    opacity: 0.28;
+    animation: shine 1.3s infinite;
+  }
+  @keyframes shine {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  @supports (interpolate-size: allow-keywords) {
+    .catalog-filters::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      transition: height 230ms ease-out, content-visibility 230ms allow-discrete;
+    }
+    .catalog-filters[open]::details-content { height: auto; }
   }
 }

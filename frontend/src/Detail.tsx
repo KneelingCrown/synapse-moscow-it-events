@@ -1,7 +1,7 @@
+import { useSwipe } from './motion.ts'
 import { useClock } from './useData'
 import { EventTools } from './EventTools'
 import { offline } from './api/client'
-import { Participation } from './Participation'
 import { date, format, kind } from './presentation'
 import styles from './App.module.css'
 import { useEffect, useState } from 'react'
@@ -17,7 +17,7 @@ export function Cover({ event: e, compact = false }: { event: EventDetail; compa
   if (failed !== e.cover_url && safe(e.cover_url))
     return (
       <img
-        className={compact ? styles.day : styles.art}
+        className={'event-cover ' + (compact ? styles.day : styles.art)}
         loading={compact ? 'lazy' : 'eager'}
         alt=""
         src={e.cover_url!}
@@ -28,7 +28,7 @@ export function Cover({ event: e, compact = false }: { event: EventDetail; compa
     )
   if (compact)
     return (
-      <div className={styles.day} aria-hidden="true">
+      <div className={'event-cover ' + styles.day} aria-hidden="true">
         {(
           {
             Backend: 'BE',
@@ -45,7 +45,7 @@ export function Cover({ event: e, compact = false }: { event: EventDetail; compa
       </div>
     )
   return (
-    <div className={styles.art} aria-hidden="true">
+    <div className={'event-cover ' + styles.art} aria-hidden="true">
       <svg viewBox="0 0 350 130" preserveAspectRatio="xMidYMid slice">
         {Array.from({ length: 76 }, (_, j) => (
           <ellipse
@@ -64,13 +64,15 @@ export function Cover({ event: e, compact = false }: { event: EventDetail; compa
   )
 }
 type Props = {
+  preview?: EventDetail
   added: () => void
   id: number
   back: () => void
   save: (e: EventDetail) => Promise<boolean>
   busy: boolean
 }
-export default function Detail({ id, back, save, busy, added }: Props) {
+export default function Detail({ id, back, save, busy, added, preview }: Props) {
+  const swipe = useSwipe(back, true)
   const [e, set] = useState<EventDetail>()
   const [failure, fail] = useState('')
   const [attempt, retry] = useState(0)
@@ -98,9 +100,9 @@ export default function Detail({ id, back, save, busy, added }: Props) {
         ? 'От ' + e.team_min
         : e?.team_max
           ? 'До ' + e.team_max
-          : 'Не указан'
+          : ''
   return (
-    <>
+    <div className="event-page" {...swipe}>
       <button onClick={back} className={styles.back}>
         ← Назад к списку
       </button>
@@ -118,7 +120,10 @@ export default function Detail({ id, back, save, busy, added }: Props) {
             </button>
           </div>
         ) : (
-          <p role="status">Открываем событие…</p>
+          <>
+            {preview && <Cover event={preview} />}
+            <p role="status">Открываем событие…</p>
+          </>
         )
       ) : (
         <>
@@ -127,7 +132,7 @@ export default function Detail({ id, back, save, busy, added }: Props) {
             {kind(e.type)} · {format(e.format)} · {formatPrice(e.price)}
           </p>
           <h1>{e.title}</h1>
-          <p>{e.organizer || 'Организатор не указан'}</p>
+          {e.organizer && <p>{e.organizer}</p>}
           <div className={styles.facts}>
             <b>{date(e.starts_at)} МСК</b>
             {e.ends_at && <div>До {date(e.ends_at)}</div>}
@@ -171,7 +176,7 @@ export default function Detail({ id, back, save, busy, added }: Props) {
           {!offline && (
             <>
               {!closed && (
-                <a className="solid" href={'#teams/' + id}>
+                <a className="team-action" href={'#teams/' + id}>
                   Предложить команде
                 </a>
               )}
@@ -183,18 +188,17 @@ export default function Detail({ id, back, save, busy, added }: Props) {
                   added()
                 }}
               />
-              <Participation id={id} event={e} />
             </>
           )}
-          <h2>О событии</h2>
-          <p>{e.description || 'Описание пока не добавили.'}</p>
-          <p>{e.tags.join(' · ')}</p>
-          <h2>Участие</h2>
-          <p>Размер команды · {team}</p>
-          <p>{e.requirements || 'Дополнительные требования не указаны.'}</p>
-          <h2>Источники</h2>
-          {e.sources?.length ? (
-            e.sources.map((s, i) => (
+          {(e.description || e.tags.length > 0) && <h2>О событии</h2>}
+          {e.description && <p>{e.description}</p>}
+          {!!e.tags.length && <p>{e.tags.join(' · ')}</p>}
+          {(team || e.requirements || !!e.required_skills?.length) && <h2>Участие</h2>}
+          {team && <p>Размер команды · {team}</p>}
+          {!!e.required_skills?.length && <p>Навыки · {e.required_skills.join(', ')}</p>}
+          {e.requirements && <p>{e.requirements}</p>}
+          {!!e.sources?.length && <h2>Источники</h2>}
+          {e.sources?.map((s, i) => (
               <p key={i}>
                 {safe(s.url) ? (
                   <a href={s.url} target="_blank" rel="noreferrer">
@@ -204,17 +208,10 @@ export default function Detail({ id, back, save, busy, added }: Props) {
                   s.name
                 )}
               </p>
-            ))
-          ) : (
-            <p>Источники не указаны</p>
-          )}
-          <p className={styles.muted}>
-            {e.verified_at
-              ? 'Проверено ' + date(e.verified_at) + ' МСК'
-              : 'Время проверки неизвестно'}
-          </p>
+          ))}
+          {e.verified_at && <p className={styles.muted}>Проверено {date(e.verified_at)} МСК</p>}
         </>
       )}
-    </>
+    </div>
   )
 }

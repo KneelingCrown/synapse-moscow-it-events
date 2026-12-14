@@ -1,5 +1,5 @@
 import { useClock } from './useData'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { write } from './api/catalog'
 import type { EventDetail } from './api/events'
 import { date } from './presentation'
@@ -35,10 +35,12 @@ function valid(key: string, target: string, now: number) {
 }
 export function Participation({
   id,
+  share,
   organizer = false,
   event,
 }: {
   id: number
+  share?: ReactNode
   organizer?: boolean
   event?: EventDetail
 }) {
@@ -47,7 +49,7 @@ export function Participation({
   const [mode, set] = useState('')
   if (!e) return <Wait state={detail} />
   return (
-    <div className="space">
+    <div className="stack event-controls">
       {organizer &&
         e.registration !== 'closed' &&
         /^https?:\/\//i.test(e.registration_url || '') && (
@@ -55,17 +57,18 @@ export function Participation({
             {e.registration === 'open' ? 'К организатору' : 'Уточнить у организатора'} ↗
           </a>
         )}
-      <div className="switches">
-        {['Напомнить', 'В календарь'].map((item) => (
+      <div className="switches event-actions">
+        {['Напомнить', 'В календарь', ...(share ? ['Поделиться'] : [])].map((item) => (
           <button
             key={item}
-            aria-pressed={mode === item}
+            aria-expanded={mode === item}
             onClick={() => set(mode === item ? '' : item)}
           >
             {item}
           </button>
         ))}
       </div>
+      {mode === 'Поделиться' && share}
       {mode === 'Напомнить' && <Reminders event={e} />}
       {mode === 'В календарь' && <Calendar event={e} />}
     </div>

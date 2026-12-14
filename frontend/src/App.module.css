@@ -14,6 +14,7 @@ body {
   --edge: #414147;
   --a: #49edff;
   --sub: #b6a0ff;
+  --danger: #ff969e;
   color-scheme: dark;
   background: var(--bg);
   color: var(--fg);
@@ -29,6 +30,7 @@ body {
   --edge: #c4c5cc;
   --a: #00677a;
   --sub: #623dc6;
+  --danger: #ac2034;
   color-scheme: light;
 }
 header,
@@ -72,6 +74,9 @@ summary {
   max-width: 100%;
   cursor: pointer;
   touch-action: manipulation;
+}
+main button:where(:not(.bookmark)) {
+  border: 1px solid var(--edge);
 }
 button:disabled,
 select:disabled {
@@ -305,8 +310,11 @@ article a,
   color: var(--sub);
 }
 
+.hero,
 .row {
   margin-top: 12px;
+}
+.row {
   border: 1px solid var(--edge);
   border-radius: 22px;
   background: var(--p);
@@ -350,7 +358,7 @@ article a,
 .primary {
   font-weight: 650;
 }
-main > p + h2 {
+:global(.event-page) > p + h2 {
   margin-top: 26px;
 }
 nav,
@@ -387,8 +395,7 @@ nav button {
   pointer-events: none;
 }
 @keyframes hold {
-  0%,
-  90% {
+  0%, 90% {
     opacity: 1;
   }
   100% {
@@ -578,5 +585,124 @@ details .chips button:not([aria-pressed='true']) {
   .bookmark:active,
   .reset:enabled:active {
     transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes saved {
+    40% { transform: scale(1.2); }
+  }
+  main > :global(.space),
+  main > div:not([hidden]) > h1,
+  :global(.event-page) > h1,
+  details[open] > :not(summary, .month),
+  :global(.event-controls) > :global(.sheet),
+  :global(.month) {
+    animation: enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .bookmark[aria-pressed='true'] svg {
+    animation: saved 240ms ease-out;
+  }
+  main button,
+  main a,
+  summary,
+  header button {
+    transition:
+      transform 140ms ease-out,
+      color 160ms,
+      background-color 160ms,
+      border-color 160ms;
+  }
+  main button:enabled:active,
+  main a:active,
+  summary:active,
+  header button:active {
+    transform: scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation-timing-function: steps(1, end);
+  }
+}
+
+.launch {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launch {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 18px;
+    background: var(--bg);
+    animation: uncover 1.15s both;
+  }
+  .shell:focus-within .launch {
+    visibility: hidden !important;
+  }
+  .launch svg {
+    overflow: visible;
+  }
+  .launch path {
+    --offset: -36px;
+    --ink: var(--a);
+    animation: joinMark 520ms cubic-bezier(0.18, 0.85, 0.25, 1) both;
+  }
+  .launch path:nth-child(2) {
+    --offset: 36px;
+    --ink: var(--fg);
+    animation-delay: 70ms;
+  }
+  .launch path:last-child {
+    --ink: var(--sub);
+    animation-delay: 140ms;
+  }
+  .launch strong {
+    font-size: 21px;
+    letter-spacing: 0.21em;
+    padding-left: 0.21em;
+    animation: enter 380ms 320ms ease-out both;
+  }
+  @keyframes joinMark {
+    from { opacity: 0; transform: translateX(var(--offset)); }
+    45% { fill: var(--ink); }
+    to { opacity: 1; transform: translateX(0); fill: currentColor; }
+  }
+  @keyframes uncover {
+    0%, 74% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toastMotion 2.5s both;
+  }
+  @keyframes toastMotion {
+    from { opacity: 0; translate: 0 9px; }
+    8%, 90% { opacity: 1; translate: 0 0; }
+    to { opacity: 0; translate: 0 -4px; }
+  }
+  .art svg {
+    animation: wave 1.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes wave {
+    from { transform: translateX(6%) scale(1.08); opacity: 0.5; }
+  }
+  .row, .hero {
+    animation: enter 190ms ease-out;
+  }
+  nav button[aria-pressed='true'] svg {
+    animation: saved 260ms ease-out;
   }
 }

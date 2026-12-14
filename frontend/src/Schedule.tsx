@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
+import { useSwipe } from './motion.ts'
+import { moscowDay } from './scheduleTime'
 import type { EventSummary } from './api/events'
-type Entry = { id: number; event: EventSummary; warning?: string; status?: string }
+type Entry = { id: number; event: EventSummary; warning?: boolean; status?: string }
 export function Schedule<T extends Entry>({
   items,
   render,
@@ -13,14 +15,23 @@ export function Schedule<T extends Entry>({
   const [today] = useState(() =>
     new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow' }).slice(0, 7),
   )
-  const first = items[0]?.event.starts_at.slice(0, 7) || today
+  const byDay = new Map<string, T[]>()
+  for (const item of items) {
+    const key = moscowDay(item.event.starts_at)
+    const group = byDay.get(key)
+    if (group) group.push(item)
+    else byDay.set(key, [item])
+  }
+  const first = byDay.keys().next().value?.slice(0, 7) || today
   const current = new Date((month || first) + '-01T12:00:00Z')
   const [year, m] = [current.getUTCFullYear(), current.getUTCMonth()]
   const size = new Date(Date.UTC(year, m + 1, 0)).getUTCDate()
-  const visible = items.filter((i) => !day || i.event.starts_at.startsWith(day))
+  const visible = day ? byDay.get(day) ?? [] : items
+  const [direction, setDirection] = useState(0)
+  const swipe = useSwipe(turn)
   function turn(dir: number) {
+    setDirection(dir)
     view(new Date(Date.UTC(year, m + dir, 1)).toISOString().slice(0, 7))
-    set('')
   }
   return (
     <>
@@ -41,13 +52,13 @@ export function Schedule<T extends Entry>({
             →
           </button>
         </div>
-        <div className="month">
+        <div className="month" key={month || first} data-direction={direction} {...swipe}>
           {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((d) => (
             <small key={d}>{d}</small>
           ))}
           {Array.from({ length: size }, (_, i) => {
             const key = (month || first) + '-' + String(i + 1).padStart(2, '0')
-            const events = items.filter((x) => x.event.starts_at.startsWith(key))
+            const events = byDay.get(key) ?? []
             const markers = events.map((x) => (x.warning ? '!' : x.status === 'open' ? '○' : '●'))
             return (
               <button
@@ -55,7 +66,7 @@ export function Schedule<T extends Entry>({
                 disabled={!events.length}
                 style={i ? {} : { gridColumn: ((current.getUTCDay() + 6) % 7) + 1 }}
                 aria-pressed={day === key}
-                onClick={() => set(day === key ? '' : key)}
+                onClick={() => set(key)}
               >
                 {i + 1}
                 <b>{Array.from(new Set(markers))}</b>
@@ -65,10 +76,19 @@ export function Schedule<T extends Entry>({
         </div>
         <small>● План　○ Опрос　! Проверьте время</small>
       </details>
-      {day && <button onClick={() => set('')}>Все дни</button>}
+      {day && (
+        <div className="pair">
+          <strong aria-live="polite">
+            {new Date(day + 'T12:00:00Z').toLocaleDateString('ru-RU', {
+              day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow',
+            })}
+          </strong>
+          <button onClick={() => set('')}>Все дни</button>
+        </div>
+      )}
+      {day && !visible.length && <p>На выбранный день событий нет.</p>}
       {visible.map((item) => (
         <div className="stack" key={item.id}>
-          {item.warning && <small>{item.warning}</small>}
           {render(item)}
         </div>
       ))}

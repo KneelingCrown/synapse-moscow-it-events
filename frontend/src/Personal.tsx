@@ -3,9 +3,11 @@ import { write } from './api/catalog'
 import { useAction, useData, useList, telegram, appUrl, type User, type LinkInfo } from './useData'
 import { Wait, Copy, EventLink, ErrorLine } from './Shared'
 import { Participation } from './Participation'
+import { overlap } from './scheduleTime'
 import { Schedule } from './Schedule'
 import { kind } from './presentation'
 import type { EventDetail } from './api/events'
+import { SkillFields } from './Skills'
 import { Radar } from './Discovery'
 
 type Preferences = {
@@ -31,19 +33,6 @@ const split = (s: string) =>
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean)
-const skills = [
-  'backend',
-  'frontend',
-  'ui/ux',
-  'ml',
-  'data',
-  'qa',
-  'devops',
-  'security',
-  'mobile',
-  'product',
-]
-
 const sections: Record<string, string> = {
   form: 'Анкета',
   friends: 'Друзья',
@@ -114,7 +103,6 @@ export function Profile() {
           }}
         >
           <h2>Для тебя</h2>
-          <small>Анкета добровольная. Темы и цели можно перечислить через запятую.</small>
           <label>
             Темы
             <input
@@ -131,7 +119,6 @@ export function Profile() {
               placeholder="learn, career…"
             />
           </label>
-          <small>Для учебных карточек цель learn означает «научиться новому».</small>
           <label>
             Уровень
             <select name="level" defaultValue={pref.level}>
@@ -171,23 +158,7 @@ export function Profile() {
             <input name="hard_budget" type="number" min={0} defaultValue={pref.hard_budget} />
           </label>
           <h2>Навыки для команды</h2>
-          <div className="switches">
-            {skills.map((x) => (
-              <label key={x}>
-                <input
-                  type="checkbox"
-                  name="skills"
-                  value={x}
-                  defaultChecked={profile.skills.includes(x)}
-                />
-                {x}
-              </label>
-            ))}
-          </div>
-          <label>
-            <input type="checkbox" name="share" defaultChecked={profile.share_skills} />
-            Учитывать навыки в командном подборе
-          </label>
+          <SkillFields profile={profile} />
           <p role="status">{note}</p>
           <button disabled={a.busy} className="solid">
             Сохранить анкету
@@ -291,7 +262,7 @@ function Friends({ me }: { me: number }) {
       {!friends.data ? (
         <Wait state={friends} />
       ) : !friends.data.length ? (
-        <p>Поделитесь ссылкой с другом.</p>
+          <p>Друзей пока нет.</p>
       ) : (
         friends.data.map((r) => (
           <div className="pair" key={r.id}>
@@ -352,7 +323,7 @@ export function Plans() {
   return (
     <div className="space">
       <h1>Мои планы</h1>
-      <small>Личное расписание по Москве. Общие планы находятся в разделе «Команды».</small>
+      <small>Московское время</small>
       {!plans.data ? (
         <Wait state={plans} />
       ) : !plans.data.length ? (
@@ -364,21 +335,32 @@ export function Plans() {
           items={plans.data.map((e) => ({
             id: e.id,
             event: e,
-            warning: e.conflicts_with.length
-              ? 'Пересечение: ' +
-                plans
-                  .data!.filter((x) => e.conflicts_with.includes(x.id))
-                  .map((x) => x.title)
-                  .join(', ')
-              : e.end_unknown
-                ? 'Время окончания неизвестно'
-                : '',
+            warning: !!e.conflicts_with.length || e.end_unknown,
           }))}
           render={({ event: e }) => (
-            <div className="sheet" key={e.id}>
-              <EventLink event={e} />
+            <div className="sheet plan" key={e.id}>
+              <EventLink event={e} showEnd={!e.end_unknown} />
+              {e.conflicts_with.length > 0 && (
+                <aside className="conflict">
+                  <strong>
+                    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                      <path d="M12 3 1.5 21h21L12 3ZM12 9v6m0 2v2" />
+                    </svg>
+                    События совпадают по времени
+                  </strong>
+                  {plans.data?.filter((x) => e.conflicts_with.includes(x.id)).map((x) => (
+                    <a key={x.id} href={'#event/' + x.id}>
+                      {[overlap(e, x), x.title].filter(Boolean).join(' · ')}
+                    </a>
+                  ))}
+                  <span>Сравните расписание и выберите, какое событие оставить в планах.</span>
+                </aside>
+              )}
+              {e.end_unknown && <small>Время окончания неизвестно</small>}
               <Participation id={e.id} event={e} />
               <button
+                className="remove-plan"
+                disabled={a.busy}
                 onClick={() =>
                   a.run(async () => {
                     await write('plans/' + e.id + '/', 'DELETE')

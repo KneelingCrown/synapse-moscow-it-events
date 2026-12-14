@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { write } from './api/catalog'
 import { useList, useData, useAction } from './useData'
 import { Copy, ErrorLine, Wait, EventLink } from './Shared'
+import { Check } from './Indicators'
+import { feedback } from './motion.ts'
+import { Participation } from './Participation'
 import { Match } from './Discovery'
 import { telegram } from './useData'
 import { date } from './presentation'
@@ -174,7 +177,6 @@ export function EventTools({
   const plans = useList<{ id: number }>('plans/')
   const history = useList<{ id: number }>(past ? 'activity/' : '')
   const changes = useList<Revision>('events/' + e.id + '/changes/')
-  const [sharing, set] = useState(false)
   const a = useAction()
   const remaining = e.registration_deadline
     ? Math.ceil((Date.parse(e.registration_deadline) - now) / 60000)
@@ -184,14 +186,17 @@ export function EventTools({
     if (!data.data) return data.error && path === 'plans' ? <Wait state={data} /> : null
     return (
       <button
+        className={path === 'plans' && !on ? 'solid' : undefined}
         disabled={a.busy}
         onClick={() =>
           a.run(async () => {
             await write(path + '/' + e.id + '/', on ? 'DELETE' : 'PUT')
+            feedback(on ? 'light' : 'success')
             data.refresh()
           })
         }
       >
+        {on && path === 'plans' && <Check />}
         {labels[Number(on)]}
       </button>
     )
@@ -216,17 +221,14 @@ export function EventTools({
         </div>
       ))}
       <Match id={e.id} />
-      <div className="switches">
+      <div className="stack event-controls">
         {toggle(plans, 'plans', ['В мои планы', 'Убрать из планов'])}
         {past &&
           e.status !== 'cancelled' &&
           toggle(history, 'attendance', ['Отметить посещение', 'Снять отметку'])}
-        <button aria-expanded={sharing} onClick={() => set(!sharing)}>
-          Поделиться
-        </button>
+        <Participation id={e.id} event={e} share={<Share id={e.id} />} />
       </div>
       <ErrorLine message={a.error} />
-      {sharing && <Share id={e.id} />}
       <Collections event={e} added={added} />
     </div>
   )

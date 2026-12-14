@@ -1,3 +1,4 @@
+import { Meter } from './Indicators'
 import { useState } from 'react'
 import { write } from './api/catalog'
 import { useAction, useData, useList } from './useData'
@@ -152,7 +153,7 @@ export function Extra({
         />
       </label>
       <strong>После пар</strong>
-      <small>Выберите дату «С» выше. Время в пути укажите самостоятельно.</small>
+      {!q.has('date_from') && <small>Сначала выберите дату «С».</small>}
       <div className="columns">
         <label>
           Конец пар
@@ -230,12 +231,13 @@ export function Match({ id }: { id: number }) {
   }>('events/' + id + '/match/')
   if (!m.data) return <Wait state={m} />
   const v = m.data
+  if (v.score === null && !v.matched.length && !v.missing.length) return null
   return (
     <details>
       <summary>
-        SYNAPSE Match ·{' '}
-        {v.score !== null ? v.score + '%' : v.criteria_count ? 'Мало данных' : 'Заполните анкету'}
+        SYNAPSE Match{v.score !== null && ' · ' + v.score + '%'}
       </summary>
+      {v.score !== null && <Meter value={v.score} label="Совпадение предпочтений" />}
       {[v.matched, v.missing, v.unknown].map(
         (xs, i) =>
           xs.length > 0 && (
