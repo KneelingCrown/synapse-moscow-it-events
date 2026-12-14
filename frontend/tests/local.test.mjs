@@ -18,7 +18,13 @@ test('Даты по Москве, включая текущие выходные
   assert.equal(search('quick=weekend').length, 0)
   assert.equal(search('quick=tomorrow').length, 1)
   assert.equal(search('quick=today', Date.parse('2026-12-13T21:01:00Z')).length, 1)
-  assert.equal(search('quick=weekend', Date.parse('2026-12-19T16:59:00Z')).length, 2)
+  assert.equal(search('quick=weekend', Date.parse('2026-12-19T12:59:59Z')).length, 2)
+  assert.equal(search('quick=weekend', Date.parse('2026-12-19T13:00:00Z')).length, 1)
+  assert.equal(search('quick=tomorrow&quick=weekend', Date.parse('2026-12-19T16:59:00Z')).length, 1)
+  assert.equal(
+    search('quick=today&quick=tomorrow&quick=weekend', Date.parse('2026-12-13T21:01:00Z')).length,
+    4,
+  )
   assert.equal(search('quick=weekend', Date.parse('2026-12-20T11:00:00Z')).length, 1)
   assert.throws(() => search('date_from=2026-12-20&date_to=2026-12-15'))
 })

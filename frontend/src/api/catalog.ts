@@ -1,6 +1,8 @@
+import { mergeEvents, quickQueries } from '../lifecycle.ts'
 import type { EventDetail, EventSummary } from './events.ts'
 
 export type CatalogPage = {
+  available?: EventSummary[]
   count: number
   next: string | null
   results: EventSummary[]
@@ -33,8 +35,22 @@ export async function write<T>(path: string, method: string, data?: object) {
   })
 }
 
-export function getEvents(params: URLSearchParams, signal?: AbortSignal) {
-  return request<CatalogPage>('events/?' + params, { signal })
+// API 0.3.1 accepts one quick date. Merge before slicing to avoid gaps and duplicates.
+export async function getEvents(params: URLSearchParams, signal?: AbortSignal) {
+  const groups = await Promise.all(
+    quickQueries(params).map((q) =>
+      list<EventSummary>('events/' + (q.size ? '?' + q : ''), signal),
+    ),
+  )
+  const rows = mergeEvents(groups, params.get('sort'), Date.now())
+  const page = nextPage('?' + params) || 1
+  const end = page * 20
+  return {
+    available: rows,
+    count: rows.length,
+    results: rows.slice(end - 20, end),
+    next: rows.length > end ? '?page=' + (page + 1) : null,
+  }
 }
 
 export function getFavorites(page = 1, signal?: AbortSignal) {
@@ -81,7 +97,7 @@ export async function list<T>(path: string, signal?: AbortSignal) {
   let page = 1
   while (page) {
     const result: { results: T[]; next: string | null } = await request(
-      path + (page === 1 ? '' : '?page=' + page),
+      path + (page === 1 ? '' : (path.includes('?') ? '&' : '?') + 'page=' + page),
       { signal },
     )
     results.push(...result.results)

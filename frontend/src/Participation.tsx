@@ -1,12 +1,12 @@
 import { useClock } from './useData'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { write } from './api/catalog'
 import type { EventDetail } from './api/events'
 import { date } from './presentation'
 import { useAction, useData, useList } from './useData'
 import { Wait, ErrorLine } from './Shared'
 
-type Reminder = {
+export type Reminder = {
   id: number
   event_id: number
   preset: string
@@ -120,6 +120,11 @@ function Calendar({ event: e }: { event: EventDetail }) {
 }
 function Reminders({ event: e }: { event: EventDetail }) {
   const tasks = useList<Reminder>('reminders/')
+  const refresh = tasks.refresh
+  useEffect(() => {
+    window.addEventListener('reminders-changed', refresh)
+    return () => window.removeEventListener('reminders-changed', refresh)
+  }, [refresh])
   const [kind, setKind] = useState('event')
   const [edit, change] = useState(0)
   const target = kind === 'deadline' ? e.registration_deadline || '' : e.starts_at

@@ -5,16 +5,16 @@ import type { EventSummary } from './api/events'
 type Entry = { id: number; event: EventSummary; warning?: boolean; status?: string }
 export function Schedule<T extends Entry>({
   items,
+  now,
   render,
 }: {
+  now: number
   items: T[]
   render: (item: T) => ReactNode
 }) {
   const [day, set] = useState('')
   const [month, view] = useState('')
-  const [today] = useState(() =>
-    new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow' }).slice(0, 7),
-  )
+  const today = moscowDay(new Date(now).toISOString())
   const byDay = new Map<string, T[]>()
   for (const item of items) {
     const key = moscowDay(item.event.starts_at)
@@ -22,26 +22,26 @@ export function Schedule<T extends Entry>({
     if (group) group.push(item)
     else byDay.set(key, [item])
   }
-  const first = byDay.keys().next().value?.slice(0, 7) || today
+  const first = today.slice(0, 7)
   const current = new Date((month || first) + '-01T12:00:00Z')
   const [year, m] = [current.getUTCFullYear(), current.getUTCMonth()]
   const size = new Date(Date.UTC(year, m + 1, 0)).getUTCDate()
-  const visible = day ? byDay.get(day) ?? [] : items
+  const visible = day ? (byDay.get(day) ?? []) : items
   const [direction, setDirection] = useState(0)
   const swipe = useSwipe(turn)
   function turn(dir: number) {
+    set('')
     setDirection(dir)
     view(new Date(Date.UTC(year, m + dir, 1)).toISOString().slice(0, 7))
   }
   return (
     <>
-      <details>
-        <summary>Календарь</summary>
+      <section aria-label="Календарь" className="sheet schedule">
         <div className="pair">
           <button aria-label="Предыдущий месяц" onClick={() => turn(-1)}>
             ←
           </button>
-          <strong>
+          <strong aria-live="polite">
             {current.toLocaleDateString('ru-RU', {
               month: 'long',
               year: 'numeric',
@@ -63,24 +63,56 @@ export function Schedule<T extends Entry>({
             return (
               <button
                 key={key}
+                aria-current={key === today ? 'date' : undefined}
+                aria-label={
+                  key +
+                  (events.length ? ' · Событий ' + events.length : '') +
+                  (markers.includes('!') ? ' · Проверьте время' : '')
+                }
+                data-kind={
+                  markers.includes('!')
+                    ? 'warning'
+                    : markers.includes('●')
+                      ? 'plan'
+                      : markers.length
+                        ? 'poll'
+                        : undefined
+                }
                 disabled={!events.length}
                 style={i ? {} : { gridColumn: ((current.getUTCDay() + 6) % 7) + 1 }}
                 aria-pressed={day === key}
-                onClick={() => set(key)}
+                onClick={() => set(day === key ? '' : key)}
               >
                 {i + 1}
-                <b>{Array.from(new Set(markers))}</b>
+                <b aria-hidden="true">{Array.from(new Set(markers))}</b>
               </button>
             )
           })}
         </div>
-        <small>● План　○ Опрос　! Проверьте время</small>
-      </details>
+        <div className="calendar-key">
+          <small>● План</small>
+          {items.some((i) => i.status === 'open') && <small>○ Опрос</small>}
+          {items.some((i) => i.warning) && <small>! Проверьте время</small>}
+          {month && month !== first && (
+            <button
+              onClick={() => {
+                view('')
+                set('')
+              }}
+            >
+              Сегодня
+            </button>
+          )}
+        </div>
+      </section>
       {day && (
         <div className="pair">
           <strong aria-live="polite">
             {new Date(day + 'T12:00:00Z').toLocaleDateString('ru-RU', {
-              day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+              timeZone: 'Europe/Moscow',
             })}
           </strong>
           <button onClick={() => set('')}>Все дни</button>

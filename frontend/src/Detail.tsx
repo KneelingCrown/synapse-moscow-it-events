@@ -1,4 +1,5 @@
-import { useSwipe } from './motion.ts'
+import { stateOf } from './lifecycle'
+import { useSwipe, feedback } from './motion.ts'
 import { useClock } from './useData'
 import { EventTools } from './EventTools'
 import { offline } from './api/client'
@@ -9,61 +10,10 @@ import type { EventDetail } from './api/events'
 import { getEvent } from './api/client'
 import { formatPrice } from './price'
 
-function safe(url?: string | null) {
-  return url && /^https?:\/\//i.test(url) && URL.canParse(url) ? url : undefined
-}
-export function Cover({ event: e, compact = false }: { event: EventDetail; compact?: boolean }) {
-  const [failed, setFailed] = useState<string>()
-  if (failed !== e.cover_url && safe(e.cover_url))
-    return (
-      <img
-        className={'event-cover ' + (compact ? styles.day : styles.art)}
-        loading={compact ? 'lazy' : 'eager'}
-        alt=""
-        src={e.cover_url!}
-        onError={() => setFailed(e.cover_url!)}
-        width={compact ? 62 : 580}
-        height={compact ? 64 : 160}
-      />
-    )
-  if (compact)
-    return (
-      <div className={'event-cover ' + styles.day} aria-hidden="true">
-        {(
-          {
-            Backend: 'BE',
-            Frontend: 'FE',
-            Security: 'SEC',
-            DevOps: 'OPS',
-            Product: 'PM',
-            Mobile: 'APP',
-            'UI/UX': 'UX',
-          } as Record<string, string>
-        )[e.tags[0]] ||
-          e.tags[0]?.slice(0, 4) ||
-          'IT'}
-      </div>
-    )
-  return (
-    <div className={'event-cover ' + styles.art} aria-hidden="true">
-      <svg viewBox="0 0 350 130" preserveAspectRatio="xMidYMid slice">
-        {Array.from({ length: 76 }, (_, j) => (
-          <ellipse
-            key={j}
-            transform={`translate(${148 + j * 2.7} ${65 + 40 * Math.sin(j * 0.083 + e.id / 5)}) rotate(${j * 2.3 - 54})`}
-            rx="75"
-            ry="31"
-            fill="none"
-            stroke={j >= 37 && j <= 40 ? '#49edff' : '#e7e9f288'}
-            strokeWidth={j >= 37 && j <= 40 ? 2 : 0.8}
-          />
-        ))}
-      </svg>
-      <b>{e.tags[0] || 'IT'}</b>
-    </div>
-  )
-}
+import { safe } from './safeUrl'
+import { Cover } from './Cover'
 type Props = {
+  teamId?: number
   preview?: EventDetail
   added: () => void
   id: number
@@ -71,7 +21,7 @@ type Props = {
   save: (e: EventDetail) => Promise<boolean>
   busy: boolean
 }
-export default function Detail({ id, back, save, busy, added, preview }: Props) {
+export default function Detail({ teamId, id, back, save, busy, added, preview }: Props) {
   const swipe = useSwipe(back, true)
   const [e, set] = useState<EventDetail>()
   const [failure, fail] = useState('')
@@ -87,6 +37,7 @@ export default function Detail({ id, back, save, busy, added, preview }: Props) 
   }, [id, attempt])
   const now = useClock()
   const closed =
+    (!!e && Date.parse(e.starts_at) <= now) ||
     (!!e?.registration_deadline && Date.parse(e.registration_deadline) <= now) ||
     e?.registration === 'closed' ||
     e?.status === 'cancelled'
@@ -147,7 +98,7 @@ export default function Detail({ id, back, save, busy, added, preview }: Props) 
             )}
             <div>
               {closed
-                ? 'Регистрация закрыта'
+                ? stateOf(e, now)
                 : e.registration_deadline
                   ? 'Регистрация до ' + date(e.registration_deadline)
                   : e.registration === 'open'
@@ -176,7 +127,11 @@ export default function Detail({ id, back, save, busy, added, preview }: Props) 
           {!offline && (
             <>
               {!closed && (
-                <a className="team-action" href={'#teams/' + id}>
+                <a
+                  className="team-action"
+                  onClick={() => feedback()}
+                  href={teamId ? '#team/' + teamId + '/' + id : '#teams/' + id}
+                >
                   Предложить команде
                 </a>
               )}
@@ -199,15 +154,15 @@ export default function Detail({ id, back, save, busy, added, preview }: Props) 
           {e.requirements && <p>{e.requirements}</p>}
           {!!e.sources?.length && <h2>Источники</h2>}
           {e.sources?.map((s, i) => (
-              <p key={i}>
-                {safe(s.url) ? (
-                  <a href={s.url} target="_blank" rel="noreferrer">
-                    {s.name} ↗
-                  </a>
-                ) : (
-                  s.name
-                )}
-              </p>
+            <p key={i}>
+              {safe(s.url) ? (
+                <a href={s.url} target="_blank" rel="noreferrer">
+                  {s.name} ↗
+                </a>
+              ) : (
+                s.name
+              )}
+            </p>
           ))}
           {e.verified_at && <p className={styles.muted}>Проверено {date(e.verified_at)} МСК</p>}
         </>

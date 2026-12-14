@@ -1,74 +1,51 @@
-import { useState } from 'react'
-import { write } from './api/catalog'
-import { useAction } from './useData'
-import { ErrorLine } from './Shared'
-
 export type SkillProfile = { skills: string[]; share_skills: boolean }
 
-const skills = [
-  'backend',
-  'frontend',
-  'ui/ux',
-  'ml',
-  'data',
-  'qa',
-  'devops',
-  'security',
-  'mobile',
-  'product',
-]
-
+const labels: Record<string, string> = {
+  backend: 'Backend',
+  frontend: 'Frontend',
+  'ui/ux': 'UI/UX',
+  ml: 'ML',
+  data: 'Data',
+  qa: 'QA',
+  devops: 'DevOps',
+  security: 'Security',
+  mobile: 'Mobile',
+  product: 'Product',
+}
 export function SkillFields({ profile }: { profile: SkillProfile }) {
+  const groups: [string, string[]][] = [
+    ['Разработка', ['frontend', 'backend', 'mobile']],
+    ['Данные и продукт', ['ml', 'data', 'product', 'ui/ux']],
+    ['Качество и инфраструктура', ['qa', 'devops', 'security']],
+    ['Другие', profile.skills.filter((x) => !Object.hasOwn(labels, x))],
+  ]
   return (
     <>
-      <div className="skill-options">
-        {skills.map((x) => (
-          <label key={x}>
-            <input
-              type="checkbox"
-              name="skills"
-              value={x}
-              defaultChecked={profile.skills.includes(x)}
-            />
-            {x}
-          </label>
-        ))}
-      </div>
+      {groups.map(
+        ([title, items]) =>
+          items.length > 0 && (
+            <fieldset key={title} className="choice-group">
+              <legend>{title}</legend>
+              <div className="tokens">
+                {items.map((x) => (
+                  <label key={x}>
+                    <input
+                      type="checkbox"
+                      name="skills"
+                      value={x}
+                      defaultChecked={profile.skills.includes(x)}
+                    />
+                    <span>{labels[x] || x}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ),
+      )}
       <label className="skill-consent">
         <input type="checkbox" name="share" defaultChecked={profile.share_skills} />
-        Учитывать навыки в подборе для всех моих команд
+        Учитывать навыки в подборе для всех команд
       </label>
     </>
-  )
-}
-
-export function TeamSkills({ profile, saved }: { profile: SkillProfile; saved: () => void }) {
-  const action = useAction()
-  const [note, setNote] = useState('')
-  return (
-    <details>
-      <summary>Мои навыки</summary>
-      <form
-        className="stack"
-        onChange={() => setNote('')}
-        onSubmit={(e) => {
-          e.preventDefault()
-          const form = new FormData(e.currentTarget)
-          action.run(async () => {
-            await write('me/', 'PATCH', {
-              skills: form.getAll('skills'),
-              share_skills: form.has('share'),
-            })
-            saved()
-            setNote('Навыки сохранены')
-          })
-        }}
-      >
-        <SkillFields profile={profile} />
-        <button className="solid" disabled={action.busy}>Сохранить навыки</button>
-        {note && <small role="status">{note}</small>}
-        <ErrorLine message={action.error} />
-      </form>
-    </details>
   )
 }

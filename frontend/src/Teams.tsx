@@ -1,13 +1,26 @@
+import { Panel } from './Panel'
+import { ask } from './ask'
+import { EventCard } from './EventCard'
+import { stateOf } from './lifecycle'
 import { Check, Meter } from './Indicators'
 import { feedback } from './motion.ts'
-import { TeamSkills, type SkillProfile } from './Skills'
 import { Schedule } from './Schedule'
 import { useState } from 'react'
 import { ApiError, write } from './api/catalog'
 import { date } from './presentation'
-import { useAction, useList, useData, appUrl, type Team, type User, type LinkInfo } from './useData'
+import {
+  useClock,
+  useAction,
+  useList,
+  useData,
+  appUrl,
+  type Team,
+  type User,
+  type LinkInfo,
+} from './useData'
 import { Wait, Copy, EventLink, ErrorLine } from './Shared'
-import type { EventSummary } from './api/events'
+import { formatPrice } from './price'
+import type { EventDetail, EventSummary } from './api/events'
 import { Participation } from './Participation'
 
 type Tag = { id: number; name: string; emoji: string | null; color: string }
@@ -75,18 +88,17 @@ export function Teams({ eventId }: { eventId?: number }) {
       ) : (
         <p>Создайте команду или откройте приглашение.</p>
       )}
-      <details open={teams.data?.length === 0}>
-        <summary>Создать команду</summary>
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const data = Object.fromEntries(new FormData(e.currentTarget))
-            if (!data.tag) delete data.tag
-            a.run(async () => enter((await write<Team>('teams/', 'POST', data)).id))
-          }}
-        >
-          {(import.meta.env.VITE_TEAM_TAG === 'true' || teams.data?.some((t) => 'tag' in t)) && (
+      <div className="switches">
+        <Panel title="Создать команду">
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const data = Object.fromEntries(new FormData(e.currentTarget))
+              if (!data.tag) delete data.tag
+              a.run(async () => enter((await write<Team>('teams/', 'POST', data)).id))
+            }}
+          >
             <label>
               Тег команды (необязательно)
               <input
@@ -97,41 +109,40 @@ export function Teams({ eventId }: { eventId?: number }) {
                 placeholder="Например, SYN…"
               />
             </label>
-          )}
-          <label>
-            Название
-            <input required maxLength={80} name="name" placeholder="Например, SYNAPSE ❤️…" />
-          </label>
-          <label>
-            Описание
-            <input name="description" maxLength={500} />
-          </label>
-          <button disabled={a.busy} className="solid">
-            Создать
-          </button>
-        </form>
-      </details>
-      <details>
-        <summary>Ввести приглашение</summary>
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const token = code
-              .trim()
-              .split(/#invite\/|startapp=team_|^team_/)
-              .pop()
-            if (token) location.hash = 'invite/' + encodeURIComponent(token)
-          }}
-        >
-          <label>
-            Ссылка или код
-            <input value={code} required onChange={(e) => setCode(e.target.value)} />
-          </label>
-          <button className="solid">Проверить приглашение</button>
-        </form>
-      </details>
-      <ErrorLine message={a.error} />
+            <label>
+              Название
+              <input required maxLength={80} name="name" placeholder="Например, SYNAPSE ❤️…" />
+            </label>
+            <label>
+              Описание
+              <input name="description" maxLength={500} />
+            </label>
+            <button disabled={a.busy} className="solid">
+              Создать
+            </button>
+          </form>
+          <ErrorLine message={a.error} />
+        </Panel>
+        <Panel title="Ввести приглашение">
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const token = code
+                .trim()
+                .split(/#invite\/|startapp=team_|^team_/)
+                .pop()
+              if (token) location.hash = 'invite/' + encodeURIComponent(token)
+            }}
+          >
+            <label>
+              Ссылка или код
+              <input value={code} required onChange={(e) => setCode(e.target.value)} />
+            </label>
+            <button className="solid">Проверить приглашение</button>
+          </form>
+        </Panel>
+      </div>
     </div>
   )
 }
@@ -177,8 +188,7 @@ function InviteTools({ id }: { id: number }) {
   const [links, set] = useState<LinkInfo[]>([])
   const a = useAction()
   return (
-    <details>
-      <summary>Пригласить участников</summary>
+    <Panel title="Пригласить участников">
       <p>Одна ссылка действует для одного участника.</p>
       <button
         className="solid"
@@ -209,15 +219,19 @@ function InviteTools({ id }: { id: number }) {
         </div>
       ))}
       <ErrorLine message={a.error} />
-    </details>
+    </Panel>
   )
 }
 export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
   const base = 'teams/' + id + '/'
   const team = useData<FullTeam>(base, 5000)
   const proposals = useList<Proposal>(base + 'proposals/', 4500)
-  const me = useData<User & SkillProfile>('me/')
-  const [tab, set] = useState('Предложения')
+  const me = useData<User>('me/')
+  const [tab, set] = useState<string>(history.state?.teamTab || 'Предложения')
+  function selectTab(value: string) {
+    history.replaceState({ ...history.state, teamTab: value }, '')
+    set(value)
+  }
   const a = useAction()
   const t = team.data
   if (!t)
@@ -230,22 +244,76 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
   return (
     <div className="space">
       <a href="#teams">← Команды</a>
-      <h1>{teamName(t)}</h1>
+      <div className="panel-title">
+        <h1>{teamName(t)}</h1>
+        {t.my_role === 'owner' && (
+          <Panel label="Управление" title="Управление командой">
+            {'tag' in t && (
+              <form
+                key={t.tag}
+                className="stack"
+                onSubmit={(ev) => {
+                  ev.preventDefault()
+                  const form = ev.currentTarget
+                  const tag = String(new FormData(ev.currentTarget).get('tag') || '').trim()
+                  a.run(async () => {
+                    await write(base, 'PATCH', { tag: tag || null })
+                    team.refresh()
+                    window.dispatchEvent(
+                      new CustomEvent('synapse-notice', { detail: 'Тег сохранён' }),
+                    )
+                    form.closest('dialog')?.close()
+                  })
+                }}
+              >
+                <label>
+                  Тег команды
+                  <input
+                    name="tag"
+                    maxLength={5}
+                    defaultValue={t.tag || ''}
+                    pattern="[^\[\]\s]{1,5}"
+                    placeholder="Без тега"
+                  />
+                </label>
+                <button disabled={a.busy}>Сохранить тег</button>
+              </form>
+            )}
+            <button
+              className="danger"
+              disabled={a.busy}
+              onClick={async () => {
+                if (
+                  await ask(
+                    'Удалить команду «' + t.name + '»?',
+                    'Участники потеряют доступ к команде. Предложения, голосования и командные планы будут удалены без возможности восстановления.',
+                    'Удалить команду',
+                  )
+                )
+                  a.run(async () => {
+                    await write(base, 'DELETE', { confirm: true })
+                    window.dispatchEvent(
+                      new CustomEvent('synapse-notice', { detail: 'Команда удалена' }),
+                    )
+                    location.hash = 'teams'
+                  })
+              }}
+            >
+              Удалить команду
+            </button>
+            <ErrorLine message={a.error} />
+          </Panel>
+        )}
+      </div>
       <small>
         {roles[t.my_role]} · Участников: {t.member_count}
       </small>
       {t.description && <p>{t.description}</p>}
       {t.my_role !== 'member' && <InviteTools id={id} />}
-      {eventId ? (
-        <ProposalForm team={t} eventId={eventId} />
-      ) : (
-        <a className="solid" href="#catalog">
-          Выбрать событие
-        </a>
-      )}
-      <div className="switches">
+      {eventId && <ProposalForm team={t} eventId={eventId} />}
+      <div className="switches section-tabs">
         {['Предложения', 'Участники', 'Планы', 'Подбор'].map((x) => (
-          <button key={x} aria-pressed={tab === x} onClick={() => set(x)}>
+          <button key={x} aria-pressed={tab === x} onClick={() => selectTab(x)}>
             {x}
           </button>
         ))}
@@ -253,7 +321,7 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
       {tab === 'Участники' ? (
         <Members team={t} me={me.data?.id} refresh={team.refresh} />
       ) : tab === 'Подбор' ? (
-        <Matches teamId={id} profile={me.data} refresh={me.refresh} />
+        <Matches teamId={id} />
       ) : tab === 'Планы' ? (
         <TeamPlans id={id} />
       ) : !proposals.data ? (
@@ -268,25 +336,10 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
           </a>
         ))
       ) : (
-        <p>Предложений пока нет.</p>
-      )}
-      {t.my_role === 'owner' && (
-        <details>
-          <summary>Управление командой</summary>
-          <button
-            className="danger"
-            disabled={a.busy}
-            onClick={() => {
-              if (confirm('Удалить команду «' + t.name + '»?'))
-                a.run(async () => {
-                  await write(base, 'DELETE', { confirm: true })
-                  location.hash = 'teams'
-                })
-            }}
-          >
-            Удалить команду
-          </button>
-        </details>
+        <div className="sheet">
+          <p>Предложений пока нет.</p>
+          <button onClick={() => selectTab('Подбор')}>Перейти к подбору</button>
+        </div>
       )}
       <ErrorLine message={a.error} />
     </div>
@@ -294,11 +347,13 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
 }
 function ProposalForm({ team, eventId }: { team: Team; eventId: number }) {
   const e = useData<EventSummary>('events/' + eventId + '/')
+  const now = useClock()
   const [comment, set] = useState('')
   const a = useAction()
   return (
     <div className="sheet">
       {e.data ? <EventLink event={e.data} /> : <Wait state={e} />}
+      {e.data && stateOf(e.data, now) && <strong>{stateOf(e.data, now)}</strong>}
       <p>Голосуют только текущие участники ({team.member_count}).</p>
       {e.data && (
         <small>
@@ -312,7 +367,7 @@ function ProposalForm({ team, eventId }: { team: Team; eventId: number }) {
       </label>
       <button
         className="solid"
-        disabled={!e.data || a.busy}
+        disabled={!e.data || !!stateOf(e.data, now) || a.busy}
         onClick={() =>
           a.run(async () => {
             const p = await write<Proposal>('teams/' + team.id + '/proposals/', 'POST', {
@@ -335,6 +390,7 @@ export function Vote({ id }: { id: number }) {
   const me = useData<User>('me/')
   const a = useAction()
   const p = poll.data
+  const event = useData<EventDetail>(p ? 'events/' + p.event_id + '/' : '')
   if (!p)
     return (
       <div className="space">
@@ -346,8 +402,16 @@ export function Vote({ id }: { id: number }) {
   return (
     <div className="space">
       <a href={'#team/' + p.team_id}>← К команде</a>
-      <h1>{p.event_title}</h1>
-      <a href={'#event/' + p.event_id}>Открыть карточку →</a>
+      <h1>
+        <a className="vote-title" href={'#event/' + p.event_id}>
+          {p.event_title} <span aria-hidden="true">→</span>
+        </a>
+      </h1>
+      {event.data && (
+        <small>
+          {date(event.data.starts_at)} МСК · {formatPrice(event.data.price)}
+        </small>
+      )}
       <div className="sheet">
         <small>
           {statuses[p.status]} · до {date(p.deadline)} МСК
@@ -401,27 +465,23 @@ export function Vote({ id }: { id: number }) {
       {p.status === 'accepted' && (
         <>
           <div className="agreement" role="status">
-            <strong><Check />План команды создан</strong>
+            <strong>
+              <Check />
+              План команды создан
+            </strong>
             <small>Регистрация проходит у организатора.</small>
           </div>
           {p.actions?.captain_instructions && <p>{p.actions.captain_instructions}</p>}
-          <Accepted id={p.event_id} />
+          {event.data ? (
+            <Participation id={p.event_id} event={event.data} organizer />
+          ) : (
+            <Wait state={event} />
+          )}
         </>
       )}
     </div>
   )
 }
-function Accepted({ id }: { id: number }) {
-  const e = useData<EventSummary>('events/' + id + '/')
-  if (!e.data) return <Wait state={e} />
-  return (
-    <>
-      <EventLink event={e.data} />
-      <Participation id={id} organizer />
-    </>
-  )
-}
-
 function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refresh: () => void }) {
   const base = 'teams/' + t.id + '/'
   const owner = t.my_role === 'owner'
@@ -452,6 +512,12 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
       <ErrorLine message={a.error} />
       {t.members.map((m) => {
         const path = 'members/' + m.id + '/'
+        const canRole = owner && m.role !== 'owner'
+        const tags = (manage ? t.tags : m.tags).length > 0
+        const remove =
+          me !== undefined &&
+          m.role !== 'owner' &&
+          (m.id === me || owner || (manage && m.role === 'member'))
         const ids = m.tags.map((v) => v.id)
         return (
           <div className="sheet" key={m.id}>
@@ -467,9 +533,28 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
                 </span>
               ))}
             </div>
-            {(manage || me === m.id) && (
-              <details>
-                <summary>Роль и метки</summary>
+            {(manage || me === m.id) && (canRole || tags || remove || (owner && m.id === me)) && (
+              <Panel
+                title={m.display_name}
+                label={
+                  canRole
+                    ? tags
+                      ? 'Права и метки'
+                      : 'Права участника'
+                    : tags
+                      ? 'Метки участника'
+                      : m.role === 'owner'
+                        ? 'Как выйти из команды'
+                        : m.id === me
+                          ? 'Выход из команды'
+                          : 'Исключение участника'
+                }
+              >
+                <ErrorLine message={a.error} />
+                {canRole && (
+                  <small>Администратор может приглашать участников и управлять метками.</small>
+                )}
+                {tags && <small>Метки видны команде и не меняют права.</small>}
                 {owner && m.id !== me && m.role !== 'owner' && (
                   <div className="stack">
                     <button
@@ -482,8 +567,8 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
                         : 'Назначить администратором'}
                     </button>
                     <button
-                      onClick={() =>
-                        confirm('Передать владение участнику ' + m.display_name + '?') &&
+                      onClick={async () =>
+                        (await ask('Передать владение участнику ' + m.display_name + '?')) &&
                         change('transfer/', 'POST', { user_id: m.id })
                       }
                     >
@@ -511,27 +596,27 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
                     </button>
                   ))}
                 </div>
-                {m.role !== 'owner' &&
-                  (m.id === me || owner || (manage && m.role === 'member')) && (
-                    <button
-                      onClick={() =>
-                        confirm(
-                          'Исключить ' + m.display_name + '? Текущие голосования закроются.',
-                        ) && change(path, 'DELETE', undefined, m.id === me)
-                      }
-                    >
-                      {m.id === me ? 'Выйти из команды' : 'Исключить'}
-                    </button>
-                  )}
+                {remove && (
+                  <button
+                    onClick={async () =>
+                      (await ask(
+                        m.id === me ? 'Выйти из команды?' : 'Исключить ' + m.display_name + '?',
+                        'Текущие голосования закроются.',
+                      )) && change(path, 'DELETE', undefined, m.id === me)
+                    }
+                  >
+                    {m.id === me ? 'Выйти из команды' : 'Исключить'}
+                  </button>
+                )}
                 {m.id === me && owner && <p>Перед выходом передайте владение.</p>}
-              </details>
+              </Panel>
             )}
           </div>
         )
       })}
       {manage && (
-        <details>
-          <summary>Настроить метки</summary>
+        <Panel title="Настроить метки">
+          <ErrorLine message={a.error} />
           {t.tags.map((v) => (
             <div className="pair" key={v.id}>
               <button
@@ -544,7 +629,9 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
                 {tagName(v)} · Изменить
               </button>
               <button
-                onClick={() => confirm('Удалить метку?') && change('tags/' + v.id + '/', 'DELETE')}
+                onClick={async () =>
+                  (await ask('Удалить метку?')) && change('tags/' + v.id + '/', 'DELETE')
+                }
               >
                 Удалить
               </button>
@@ -588,33 +675,31 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
               {edit ? 'Сохранить метку' : 'Создать метку'}
             </button>
           </form>
-        </details>
+        </Panel>
       )}
     </>
   )
 }
-function Matches({ teamId, profile, refresh }: {
-  teamId: number
-  profile?: SkillProfile
-  refresh: () => void
-}) {
+function Matches({ teamId }: { teamId: number }) {
+  const now = useClock()
   const data = useList<{
     event: EventSummary
     match: { score: number | null; covered: string[]; missing: string[]; size_known: boolean }
   }>('teams/' + teamId + '/matches/')
   if (!data.data) return <Wait state={data} />
+  const visible = data.data.filter(({ event }) => !stateOf(event, now))
   return (
     <>
-      {profile && (
-        <TeamSkills profile={profile} saved={() => {
-          refresh()
-          data.refresh()
-        }} />
+      {visible.some(({ match }) => match.missing.length && match.score === null) && (
+        <div className="sheet">
+          Подбор по навыкам ограничен. Добавьте навыки и разрешите учитывать их в командах.
+          <a href="#profile/form">Перейти в профиль →</a>
+        </div>
       )}
-      {!data.data.length && <p>Нет событий для текущего состава команды.</p>}
-      {data.data.map(({ event, match: m }) => (
+      {!visible.length && <p>Нет событий для текущего состава команды.</p>}
+      {visible.map(({ event, match: m }) => (
         <div className="sheet" key={event.id}>
-          <EventLink event={event} />
+          <EventCard now={now} event={event} />
           {m.score !== null && <b>{m.score}% совпадения по навыкам</b>}
           {m.score !== null && <Meter label="Совпадение навыков" value={m.score} />}
           {m.size_known && <small>Размер команды подходит</small>}
@@ -624,13 +709,20 @@ function Matches({ teamId, profile, refresh }: {
               {m.score === null ? 'Нужны навыки' : 'Не хватает'} · {m.missing.join(', ')}
             </small>
           )}
-          <a className="propose" href={'#team/' + teamId + '/' + event.id}>Предложить</a>
+          <a
+            onClick={() => feedback()}
+            className="propose"
+            href={'#team/' + teamId + '/' + event.id}
+          >
+            Предложить команде
+          </a>
         </div>
       ))}
     </>
   )
 }
 function TeamPlans({ id }: { id: number }) {
+  const now = useClock()
   const plans = useList<Proposal & { event: EventSummary }>('teams/' + id + '/plans/', 5000)
   if (!plans.data) return <Wait state={plans} />
   return (
@@ -638,10 +730,12 @@ function TeamPlans({ id }: { id: number }) {
       {!plans.data.length && <p>Командных планов пока нет.</p>}
       {
         <Schedule
+          now={now}
           items={plans.data}
           render={(p) => (
             <a key={p.id} className="item" href={'#proposal/' + p.id}>
               <strong>{p.event.title}</strong>
+              <small>{stateOf(p.event, now)}</small>
               <small>
                 {date(p.event.starts_at)} · {statuses[p.status]} · {p.yes_count}/{p.total}
               </small>

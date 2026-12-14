@@ -25,6 +25,8 @@ export interface EventSummary {
 
 export interface EventDetail extends EventSummary {
   description?: string
+  goals?: string[]
+  levels?: string[]
   required_skills?: string[]
   requirements?: string
   team_min?: number | null

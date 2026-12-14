@@ -47,7 +47,7 @@ header,
 aside,
 .dates,
 nav,
-header strong {
+header :global(.brand) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -55,15 +55,14 @@ header strong {
 header {
   padding: 14px 0;
 }
-header strong {
+header :global(.brand) {
   letter-spacing: 2px;
   margin-right: auto;
 }
 button,
 select,
 input,
-.primary,
-summary {
+.primary {
   font: inherit;
   background: var(--p);
   border: none;
@@ -85,13 +84,12 @@ select:disabled {
 input {
   cursor: text;
 }
-input,
-details {
+input {
   border: 1px solid var(--edge);
 }
 a {
   color: inherit;
-  text-underline-offset: 4px;
+  text-decoration: none;
 }
 :focus-visible {
   outline: 2px solid var(--sub);
@@ -161,30 +159,6 @@ h2 {
 .primary {
   background: var(--fg);
   color: var(--bg);
-}
-details {
-  background: var(--p);
-  border-radius: 16px;
-  font-size: 14px;
-}
-summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  list-style: none;
-  font-weight: 600;
-  background: none;
-}
-details[open] {
-  padding: 0 12px 12px;
-}
-details[open] summary {
-  padding-inline: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--edge);
-}
-details p {
-  margin: 7px 0 0;
 }
 label {
   display: block;
@@ -395,7 +369,8 @@ nav button {
   pointer-events: none;
 }
 @keyframes hold {
-  0%, 90% {
+  0%,
+  90% {
     opacity: 1;
   }
   100% {
@@ -418,7 +393,7 @@ nav button {
   header {
     gap: 3px;
   }
-  header strong {
+  header :global(.brand) {
     letter-spacing: 1px;
     font-size: 13px;
   }
@@ -518,24 +493,6 @@ nav button[aria-pressed='true'] {
   }
 }
 
-summary::-webkit-details-marker {
-  display: none;
-}
-summary svg {
-  margin-left: auto;
-}
-details[open] summary svg {
-  transform: rotate(180deg);
-}
-.counter {
-  background: var(--fg);
-  color: var(--bg);
-  border-radius: 50%;
-  width: 21px;
-  text-align: center;
-  line-height: 21px;
-  font-size: 12px;
-}
 .chips button,
 .tools select,
 header select,
@@ -543,10 +500,6 @@ header select,
 .back,
 .reset {
   border: 1px solid var(--edge);
-}
-details input,
-details .chips button:not([aria-pressed='true']) {
-  background: var(--bg);
 }
 .reset {
   width: 100%;
@@ -570,9 +523,6 @@ details .chips button:not([aria-pressed='true']) {
   padding-right: 34px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  summary svg {
-    transition: transform 0.18s ease-out;
-  }
   .chips button,
   .bookmark,
   .reset {
@@ -596,12 +546,13 @@ details .chips button:not([aria-pressed='true']) {
     }
   }
   @keyframes saved {
-    40% { transform: scale(1.2); }
+    40% {
+      transform: scale(1.2);
+    }
   }
   main > :global(.space),
   main > div:not([hidden]) > h1,
   :global(.event-page) > h1,
-  details[open] > :not(summary, .month),
   :global(.event-controls) > :global(.sheet),
   :global(.month) {
     animation: enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -611,7 +562,6 @@ details .chips button:not([aria-pressed='true']) {
   }
   main button,
   main a,
-  summary,
   header button {
     transition:
       transform 140ms ease-out,
@@ -621,7 +571,6 @@ details .chips button:not([aria-pressed='true']) {
   }
   main button:enabled:active,
   main a:active,
-  summary:active,
   header button:active {
     transform: scale(0.98);
   }
@@ -674,13 +623,28 @@ details .chips button:not([aria-pressed='true']) {
     animation: enter 380ms 320ms ease-out both;
   }
   @keyframes joinMark {
-    from { opacity: 0; transform: translateX(var(--offset)); }
-    45% { fill: var(--ink); }
-    to { opacity: 1; transform: translateX(0); fill: currentColor; }
+    from {
+      opacity: 0;
+      transform: translateX(var(--offset));
+    }
+    45% {
+      fill: var(--ink);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+      fill: currentColor;
+    }
   }
   @keyframes uncover {
-    0%, 74% { opacity: 1; }
-    100% { opacity: 0; visibility: hidden; }
+    0%,
+    74% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      visibility: hidden;
+    }
   }
 }
 
@@ -689,17 +653,31 @@ details .chips button:not([aria-pressed='true']) {
     animation: toastMotion 2.5s both;
   }
   @keyframes toastMotion {
-    from { opacity: 0; translate: 0 9px; }
-    8%, 90% { opacity: 1; translate: 0 0; }
-    to { opacity: 0; translate: 0 -4px; }
+    from {
+      opacity: 0;
+      translate: 0 9px;
+    }
+    8%,
+    90% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    to {
+      opacity: 0;
+      translate: 0 -4px;
+    }
   }
   .art svg {
     animation: wave 1.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes wave {
-    from { transform: translateX(6%) scale(1.08); opacity: 0.5; }
+    from {
+      transform: translateX(6%) scale(1.08);
+      opacity: 0.5;
+    }
   }
-  .row, .hero {
+  .row,
+  .hero {
     animation: enter 190ms ease-out;
   }
   nav button[aria-pressed='true'] svg {

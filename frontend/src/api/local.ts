@@ -1,3 +1,4 @@
+import { stateOf } from '../lifecycle.ts'
 import example from './events.json' with { type: 'json' }
 import type { EventDetail } from './events.ts'
 
@@ -58,7 +59,7 @@ export function filterEvents(events: EventDetail[], params: URLSearchParams, now
   const from = params.get('date_from'),
     to = params.get('date_to')
   if (from && to && from > to) throw new Error('Проверьте параметры поиска.')
-  const quick = params.get('quick')
+  const quick = params.getAll('quick')
   const today = moscowDay(now)
   const weekDay = new Date(today).getUTCDay()
   const saturday = now + (weekDay === 0 ? -1 : 6 - weekDay) * dayMs
@@ -72,10 +73,17 @@ export function filterEvents(events: EventDetail[], params: URLSearchParams, now
   return events
     .filter((e) => {
       const day = moscowDay(Date.parse(e.starts_at))
-      if (Date.parse(e.ends_at || e.starts_at) <= now) return false
-      if (quick === 'today' && day !== today) return false
-      if (quick === 'tomorrow' && day !== moscowDay(now + dayMs)) return false
-      if (quick === 'weekend' && (day < moscowDay(saturday) || day > moscowDay(saturday + dayMs)))
+      if (stateOf(e, now)) return false
+      if (
+        quick.length &&
+        !quick.some((q) =>
+          q === 'today'
+            ? day === today
+            : q === 'tomorrow'
+              ? day === moscowDay(now + dayMs)
+              : day >= moscowDay(saturday) && day <= moscowDay(saturday + dayMs),
+        )
+      )
         return false
       if ((from && day < from) || (to && day > to)) return false
       if (formats.length && !formats.includes(e.format || '')) return false

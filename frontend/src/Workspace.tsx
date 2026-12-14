@@ -1,9 +1,15 @@
+import { CollectionView } from './Collections'
+import { Radar } from './Discovery'
 import { Teams, TeamView, Invite, Vote } from './Teams'
 import { Profile, Friend, Plans } from './Personal'
 import './workspace.css'
 export function Workspace({ route }: { route: string }) {
   const [name, key, event] = route.split('/')
   switch (name) {
+    case 'collection':
+      return <CollectionView id={Number(key)} />
+    case 'radar':
+      return <Radar />
     case 'teams':
       return <Teams eventId={Number(key) || undefined} />
     case 'team':
@@ -37,13 +43,17 @@ export function Navigation({
     'M2 20a7 6 0 0 1 14 0M9 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8M16 5a3.5 3.5 0 0 1 0 7M18 15q4 1 4 5',
     'M4 5h16v16H4zm4-2v4m8-4v4M4 10h16m-11 5 2 2 4-4',
   ]
+  const labels = offline
+    ? ['События', 'Избранное']
+    : ['Радар', 'События', 'Избранное', 'Команды', 'Планы']
+  if (!offline) paths.unshift('M21 12a9 9 0 1 1-9-9 M17 12a5 5 0 1 1-5-5 M12 12l8-8 M12 12h.1')
   return (
     <nav
       className={offline ? '' : 'dock'}
       aria-label="Разделы"
       style={{ '--index': index } as React.CSSProperties}
     >
-      {['События', 'Избранное', 'Команды', 'Планы'].slice(0, offline ? 2 : 4).map((label, i) => (
+      {labels.map((label, i) => (
         <button
           key={label}
           aria-label={label}
@@ -60,7 +70,7 @@ export function Navigation({
               fill="none"
             />
           </svg>
-          {index === i && label}
+          {index === i && <span>{label}</span>}
         </button>
       ))}
     </nav>

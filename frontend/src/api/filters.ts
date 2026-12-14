@@ -1,16 +1,5 @@
-const repeated = ['type', 'format', 'level', 'registration', 'metro', 'district', 'tag']
-const scalar = [
-  'q',
-  'quick',
-  'price_max',
-  'sort',
-  'date_from',
-  'date_to',
-  'time_from',
-  'class_end',
-  'travel_minutes',
-  'team_size',
-]
+const repeated = ['quick', 'type', 'format', 'level', 'registration', 'metro', 'district', 'tag']
+const scalar = ['q', 'price_max', 'sort', 'date_from', 'date_to', 'time_from', 'team_size']
 
 // Служебные параметры Telegram и редактора поиска не входят в запрос каталога.
 export function catalogParams(query: URLSearchParams) {
@@ -29,13 +18,18 @@ export function savedFilters(query: URLSearchParams) {
   const params = catalogParams(query)
   params.delete('page')
   return Object.fromEntries(
-    [...params.keys()].map((k) => [k, repeated.includes(k) ? params.getAll(k) : params.get(k)]),
+    [...params.keys()].map((k) => [
+      k,
+      repeated.includes(k) && (k !== 'quick' || params.getAll(k).length > 1)
+        ? params.getAll(k)
+        : params.get(k),
+    ]),
   )
 }
 
 export function changeFilter(api: string, key: string, value: string, multi = false) {
   const params = new URLSearchParams(api)
-  if (key === 'metro' || key === 'district') {
+  if (!multi && (key === 'metro' || key === 'district')) {
     params.delete(key)
     if (value) for (const v of value.split(',')) params.append(key, v)
   } else if (multi) {
@@ -49,7 +43,7 @@ export function changeFilter(api: string, key: string, value: string, multi = fa
     params.delete('date_to')
   }
   if (key.startsWith('date_')) params.delete('quick')
-  if (!params.has('date_from')) params.delete('class_end')
-  if (!params.has('class_end')) params.delete('travel_minutes')
+  params.delete('class_end')
+  params.delete('travel_minutes')
   return params
 }
