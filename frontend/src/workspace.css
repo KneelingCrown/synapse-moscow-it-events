@@ -1,0 +1,219 @@
+nav.dock {
+  width: min(390px, 96%);
+  gap: 0;
+  padding: 5px;
+  z-index: 4;
+}
+nav.dock:before,
+nav.dock:has(button:last-child[aria-pressed='true']):before {
+  width: calc(25% - 2.5px);
+  left: 5px;
+  top: 5px;
+  bottom: 5px;
+  transform: translateX(calc(var(--index) * 100%));
+}
+nav.dock button {
+  padding: 2px;
+  font-size: clamp(10px, 3vw, 12px);
+}
+.space,
+.stack,
+.sheet,
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.space {
+  margin: 12px 0 24px;
+}
+.space h1,
+.space h2,
+.space p {
+  margin: 0;
+}
+.space small,
+.sheet small,
+.item small {
+  font-size: 14px;
+  color: var(--m);
+  font-weight: 450;
+  margin: 0;
+}
+.sheet,
+.item {
+  background: var(--p);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  padding: 16px;
+  text-decoration: none;
+  text-align: left;
+}
+.sheet .item,
+.sheet button:not(.solid, [aria-pressed='true']),
+.sheet input,
+.sheet select {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+}
+.item {
+  gap: 5px;
+  align-items: flex-start;
+  width: 100%;
+}
+.item strong {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.solid,
+.switches button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 650;
+}
+.solid {
+  display: block;
+  text-align: center;
+  padding: 12px 16px;
+  line-height: 1.4;
+  text-decoration: none;
+  border-radius: 24px;
+}
+.switches,
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.switches button {
+  font-size: 13px;
+  padding: 9px 11px;
+  border: 1px solid var(--edge);
+  flex: auto;
+}
+.pair {
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+}
+.space details[open] > summary {
+  margin-bottom: 13px;
+}
+.space label {
+  display: block;
+  font-size: 14px;
+  color: var(--m);
+  margin: 0 0 6px;
+}
+.space input,
+.space select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font-size: 16px;
+  min-width: 0;
+}
+.space input[type='color'] {
+  height: 45px;
+}
+.space progress {
+  width: 100%;
+  accent-color: var(--a);
+}
+.space a:not(.solid, .item) {
+  text-decoration-color: var(--a);
+  text-underline-offset: 4px;
+}
+.space [role='alert'] {
+  border-left: 3px solid var(--sub);
+  padding-left: 10px;
+}
+.account {
+  color: var(--fg);
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+}
+@media (max-width: 360px) {
+  header select {
+    width: 100px;
+  }
+  .account {
+    padding: 2px;
+  }
+}
+
+.columns,
+.month {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.month {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+.month button {
+  padding: 1px;
+  min-width: 0;
+  font-size: 14px;
+  border-radius: 12px;
+}
+.month b {
+  display: block;
+  font-size: 10px;
+}
+.month [aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.space input[type='checkbox'] {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin: 4px 6px 4px 0;
+  vertical-align: middle;
+  accent-color: var(--a);
+}
+nav.dock:not(:has([aria-pressed='true'])):before {
+  display: none;
+}
+.space,
+.item {
+  overflow-wrap: anywhere;
+}
+.catalogModes {
+  margin: 12px 0 4px;
+}
+.space summary:not(:has(svg))::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--m);
+  font-size: 18px;
+}
+.space details[open] > summary:not(:has(svg))::after,
+details.space[open] > summary::after {
+  content: '−';
+}
+.space .pair:first-child {
+  border-top: none;
+}
+.space button,
+.space input,
+.space select {
+  scroll-margin-block: 12px;
+}
+.space input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+@media (hover: hover) {
+  .item:hover,
+  .switches button:hover {
+    border-color: var(--a);
+  }
+}

@@ -1,4 +1,4 @@
-import example from './events.json' with { type: 'json' }
+import { demoEvents, filterEvents } from './local.ts'
 
 export interface EventSummary {
   id: number
@@ -31,32 +31,25 @@ export interface EventDetail extends EventSummary {
   sources?: { name: string; url: string; verified_at?: string }[]
 }
 
-interface EventPage {
-  count: number
-  next: string | null
-  previous?: string | null
-  results: EventSummary[]
-}
-
-// Временный источник А1. Каждая вкладка получает собственное состояние.
-const page: EventPage = structuredClone(example)
-
-function findEvent(id: number): EventDetail {
-  const event = page.results.find(item => item.id === id)
+const events = demoEvents(Date.now())
+function findEvent(id: number) {
+  const event = events.find((e) => e.id === id)
   if (!event) throw new Error('Событие не найдено')
   return event
 }
-
-export async function getEvents(): Promise<EventPage> {
-  return structuredClone(page)
+function page(results: EventDetail[]) {
+  return { count: results.length, next: null, results: structuredClone(results) }
 }
-
-export async function getEvent(id: number): Promise<EventDetail> {
+export async function getEvents(params = new URLSearchParams()) {
+  return page(filterEvents(events, params, Date.now()))
+}
+export async function getFavorites() {
+  return page(events.filter((e) => e.is_favorite))
+}
+export async function getEvent(id: number) {
   return structuredClone(findEvent(id))
 }
-
 export async function setFavorite(id: number, enabled: boolean) {
-  const event = findEvent(id)
-  event.is_favorite = enabled
+  findEvent(id).is_favorite = enabled
   return { event_id: id, enabled, is_favorite: enabled }
 }

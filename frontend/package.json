@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:demo": "vite --mode demo",
+    "dev:api": "vite --mode api",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
