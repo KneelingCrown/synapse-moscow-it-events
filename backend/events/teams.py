@@ -11,7 +11,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from .api_errors import Problem
-from .catalog import moscow_iso, paginated, serialize_event, upcoming_events
+from .catalog import moscow_iso, paginated, plans_count_for, serialize_event, upcoming_events
 from .models import (
     Event, MemberTag, Notification, Profile, Proposal, ProposalMember, Team, TeamInvite,
     TeamMember, TeamPlan, TeamTag, Vote,
@@ -52,7 +52,7 @@ def token_hash(token):
 
 def team_card(team):
     return {
-        "id": team.pk, "name": team.name, "description": team.description,
+        "id": team.pk, "name": team.name, "tag": team.tag, "description": team.description,
         "emoji": team.emoji or None, "avatar_url": team.avatar_url or None,
         "member_count": team.members.count(),
     }
@@ -81,7 +81,10 @@ class ConfirmInput(serializers.Serializer):
 class TeamInput(serializers.ModelSerializer):
     class Meta:
         model = Team
-        fields = ["name", "description", "emoji", "avatar_url"]
+        fields = ["name", "tag", "description", "emoji", "avatar_url"]
+
+    def validate_tag(self, value):
+        return value or None
 
 
 def validated(serializer, data, **kwargs):
@@ -208,7 +211,8 @@ def live_invite(data):
 def preview_invite(request):
     invitation = live_invite(request.data)
     return Response({
-        "name": invitation.team.name, "emoji": invitation.team.emoji or None,
+        "name": invitation.team.name, "tag": invitation.team.tag,
+        "emoji": invitation.team.emoji or None,
         "avatar_url": invitation.team.avatar_url or None,
         "member_count": invitation.team.members.count(),
         "expires_at": moscow_iso(invitation.expires_at),
@@ -406,10 +410,11 @@ def plans(request, team_id):
     team_member(request.user, team_id)
     query = proposal_query().filter(team_id=team_id).exclude(
         status__in=[Status.CANCELLED, Status.EXPIRED],
-    ).order_by("event__starts_at", "pk")
+    ).annotate(event_plans_count=plans_count_for("event_id")).order_by("event__starts_at", "pk")
     expire_proposals(query)
     return paginated(request, query, lambda item: {
-        **serialize_proposal(item, request.user), "event": serialize_event(item.event),
+        **serialize_proposal(item, request.user),
+        "event": serialize_event(item.event, plans_count=item.event_plans_count),
     })
 
 

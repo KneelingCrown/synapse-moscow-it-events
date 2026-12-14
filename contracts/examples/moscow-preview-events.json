@@ -141,5 +141,26 @@
     "registration_url": "https://uxuiconf.ru/tickets",
     "requirements": "Цена в карточке относится к самому доступному онлайн-билету на момент сверки. Офлайн-тариф и цены на другие даты указаны у организатора.",
     "tags": ["UI/UX", "Дизайн"]
+  },
+  {
+    "external_key": "ocs-it-os-2027-02-11",
+    "source_url": "https://ocs-forum.ru/",
+    "title": "ИТ-Ось 2027",
+    "description": "Форум для практиков ИТ-рынка. Среди тем облачная инфраструктура, устойчивость систем и технологические решения для бизнеса.",
+    "organizer": "OCS",
+    "starts_at": "2027-02-11T09:00:00+03:00",
+    "city": "Москва",
+    "venue": "Кластер «Ломоносов», Раменский бульвар, 1",
+    "type": "forum",
+    "format": "offline",
+    "registration": "open",
+    "registration_url": "https://ocs-forum.ru/",
+    "cover_url": "https://static.tildacdn.com/tild3864-3135-4332-b033-653339303762/img-ocs.webp",
+    "expected_attendance": 3000,
+    "requirements": "По анонсу организатора ожидается 3 000+ участников. Количество мест и условия участия уточняйте на сайте форума.",
+    "tags": [
+      "Инфраструктура",
+      "Облака"
+    ]
   }
 ]

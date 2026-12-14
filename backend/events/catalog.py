@@ -1,7 +1,7 @@
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Case, Exists, F, OuterRef, Q, Value, When
+from django.db.models import Case, Count, Exists, F, OuterRef, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import serializers
@@ -11,13 +11,19 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
-from .models import Event, Favorite, Preference
+from .models import Event, Favorite, PersonalPlan, Preference
 from .normalization import normalize
 
 MOSCOW = ZoneInfo("Europe/Moscow")
 MULTI_FIELDS = {"type", "tag", "format", "metro", "district", "level", "registration"}
-SORTS = {"starts_at": "starts_at", "price": "price", "deadline": "registration_deadline",
-         "registration_deadline": "registration_deadline"}
+SORTS = {
+    "starts_at": F("starts_at").asc(),
+    "price": F("price").asc(nulls_last=True),
+    "deadline": F("registration_deadline").asc(nulls_last=True),
+    "registration_deadline": F("registration_deadline").asc(nulls_last=True),
+    "popularity": F("plans_count").desc(),
+    "scale": F("expected_attendance").desc(nulls_last=True),
+}
 
 
 def instant(day, at=time.min):
@@ -73,8 +79,17 @@ def parsed_filters(values):
     return serializer.validated_data
 
 
+def plans_count_for(event_ref="pk"):
+    # Count independently of catalog tag joins so matching several tags can't inflate the total.
+    totals = PersonalPlan.objects.filter(event_id=OuterRef(event_ref)).order_by().values("event_id")
+    totals = totals.annotate(total=Count("user_id")).values("total")
+    return Coalesce(Subquery(totals), Value(0))
+
+
 def visible_events(user=None):
-    query = Event.objects.exclude(status=Event.Status.DRAFT).prefetch_related("tags", "origins__source")
+    query = Event.objects.exclude(status=Event.Status.DRAFT).annotate(
+        plans_count=plans_count_for(),
+    ).prefetch_related("tags", "origins__source")
     if user is not None and user.is_authenticated:
         return query.annotate(saved=Exists(Favorite.objects.filter(user=user, event=OuterRef("pk"))))
     return query.annotate(saved=Value(False))
@@ -137,15 +152,19 @@ def filter_events(query, filters, now=None):
                    for key, choices in wanted.items()):
                 matches.append(pk)
         query = query.filter(pk__in=matches)
-    sorting = SORTS[filters.get("sort", "starts_at")]
-    return query.distinct().order_by(F(sorting).asc(nulls_last=True), "starts_at", "pk")
+    sorting = filters.get("sort", "starts_at")
+    if sorting == "starts_at":
+        return query.distinct().order_by("starts_at", "pk")
+    return query.distinct().order_by(SORTS[sorting], "starts_at", "pk")
 
 
 def moscow_iso(value):
     return value.astimezone(MOSCOW).isoformat() if value is not None else None
 
 
-def serialize_event(event, detailed=False):
+def serialize_event(event, detailed=False, *, plans_count=None):
+    if plans_count is None:
+        plans_count = event.plans_count
     data = {
         "id": event.pk, "title": event.title, "starts_at": moscow_iso(event.starts_at),
         "ends_at": moscow_iso(event.ends_at), "price": event.price,
@@ -155,6 +174,8 @@ def serialize_event(event, detailed=False):
         "registration_deadline": moscow_iso(event.registration_deadline), "status": event.status,
         "tags": [tag.name for tag in event.tags.all()], "is_favorite": getattr(event, "saved", False),
         "cover_url": event.cover_url or None,
+        "plans_count": plans_count, "expected_attendance": event.expected_attendance,
+        "is_large": event.is_large,
     }
     if detailed:
         data.update({

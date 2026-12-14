@@ -1,9 +1,10 @@
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
-from .normalization import normalize
+from .normalization import normalize, validate_team_tag
 
 User = settings.AUTH_USER_MODEL
 
@@ -38,6 +39,8 @@ class Tag(models.Model):
 
 
 class Event(models.Model):
+    LARGE_ATTENDANCE = 500
+
     class Status(models.TextChoices):
         DRAFT = "draft", "Черновик"
         PUBLISHED = "published", "Опубликовано"
@@ -75,6 +78,9 @@ class Event(models.Model):
     district = models.CharField(max_length=100, blank=True)
     metro = models.CharField(max_length=100, blank=True)
     price = models.PositiveIntegerField(null=True, blank=True)
+    expected_attendance = models.PositiveIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1)],
+    )
     registration_url = models.URLField(max_length=1000, blank=True)
     online_url = models.URLField(max_length=1000, blank=True)
     cover_url = models.URLField(max_length=1000, blank=True)
@@ -106,6 +112,10 @@ class Event(models.Model):
                 condition=Q(team_min__isnull=True) | Q(team_max__isnull=True) |
                 Q(team_min__lte=F("team_max")), name="event_team_range",
             ),
+            models.CheckConstraint(
+                condition=Q(expected_attendance__isnull=True) | Q(expected_attendance__gt=0),
+                name="event_expected_attendance_positive",
+            ),
         ]
 
     def save(self, *args, **kwargs):
@@ -114,6 +124,10 @@ class Event(models.Model):
         if kwargs.get("update_fields") is not None:
             kwargs["update_fields"] = {*kwargs["update_fields"], "title_key", "organizer_key"}
         return super().save(*args, **kwargs)
+
+    @property
+    def is_large(self):
+        return self.expected_attendance is not None and self.expected_attendance >= self.LARGE_ATTENDANCE
 
     def registration_at(self, now=None):
         now = now or timezone.now()
@@ -219,6 +233,7 @@ class FriendLink(models.Model):
 
 class Team(models.Model):
     name = models.CharField(max_length=80)
+    tag = models.CharField(max_length=5, null=True, blank=True, validators=[validate_team_tag])
     description = models.CharField(max_length=500, blank=True)
     emoji = models.CharField(max_length=16, blank=True)
     avatar_url = models.URLField(max_length=1000, blank=True)

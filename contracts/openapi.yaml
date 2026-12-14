@@ -1,7 +1,7 @@
 "openapi": "3.0.3"
 "info":
   "title": "S.Y.N.A.P.S.E. API"
-  "version": "0.3.0"
+  "version": "0.3.1"
   "description": "Время ISO 8601. Публичный каталог и cookie-сессия для личных действий. JSON-синтаксис является подмножеством YAML."
 "servers": [{"url": "/api/v1"}, {"url": "http://127.0.0.1:8000/api/v1", "description": "Локальный Django"}]
 "security": [{"session": []}]
@@ -60,10 +60,10 @@
   "/events/":
     "get":
       "summary": "Найти опубликованные предстоящие события"
-      "parameters": [{"name": "q", "in": "query", "schema": {"type": "string"}}, {"name": "type", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}}, "style": "form", "explode": true}, {"name": "tag", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "date_from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "date_to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "time_from", "in": "query", "schema": {"type": "string"}}, {"name": "format", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["offline", "online", "hybrid"]}}, "style": "form", "explode": true}, {"name": "price_max", "in": "query", "schema": {"type": "integer"}}, {"name": "metro", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "district", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "level", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "team_size", "in": "query", "schema": {"type": "integer"}}, {"name": "registration", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["open", "unknown", "closed"]}}, "style": "form", "explode": true}, {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline"]}}, {"name": "quick", "in": "query", "schema": {"type": "string", "enum": ["today", "tomorrow", "weekend"]}}, {"name": "class_end", "in": "query", "schema": {"type": "string"}}, {"name": "travel_minutes", "in": "query", "schema": {"type": "integer"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
+      "parameters": [{"name": "q", "in": "query", "schema": {"type": "string"}}, {"name": "type", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}}, "style": "form", "explode": true}, {"name": "tag", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "date_from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "date_to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "time_from", "in": "query", "schema": {"type": "string"}}, {"name": "format", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["offline", "online", "hybrid"]}}, "style": "form", "explode": true}, {"name": "price_max", "in": "query", "schema": {"type": "integer"}}, {"name": "metro", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "district", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "level", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "team_size", "in": "query", "schema": {"type": "integer"}}, {"name": "registration", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["open", "unknown", "closed"]}}, "style": "form", "explode": true}, {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline", "popularity", "scale"], "description": "Популярность и масштаб по убыванию. При равенстве starts_at и id по возрастанию. Масштаб с null в конце."}}, {"name": "quick", "in": "query", "schema": {"type": "string", "enum": ["today", "tomorrow", "weekend"]}}, {"name": "class_end", "in": "query", "schema": {"type": "string"}}, {"name": "travel_minutes", "in": "query", "schema": {"type": "integer"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
       "security": []
       "responses":
-        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Event"}}}, "required": ["count", "next", "results"]}, "example": {"count": 1, "next": null, "previous": null, "results": [{"id": 101, "title": "AI Lab", "starts_at": "2026-12-20T10:00:00+03:00", "ends_at": null, "price": 0, "type": "meetup", "format": "offline", "metro": "Аэропорт", "district": null, "venue": "Москва, учебная площадка", "organizer": "SYNAPSE Demo", "registration": "open", "registration_deadline": null, "status": "published", "tags": ["AI"], "is_favorite": false, "cover_url": null}]}}}}
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Event"}}}, "required": ["count", "next", "results"]}, "example": {"count": 1, "next": null, "previous": null, "results": [{"id": 101, "title": "AI Lab", "starts_at": "2026-12-20T10:00:00+03:00", "ends_at": null, "price": 0, "type": "meetup", "format": "offline", "metro": "Аэропорт", "district": null, "venue": "Москва, учебная площадка", "organizer": "SYNAPSE Demo", "registration": "open", "registration_deadline": null, "status": "published", "tags": ["AI"], "is_favorite": false, "cover_url": null, "plans_count": 3, "expected_attendance": null, "is_large": false}]}}}}
         "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
         "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
   "/events/{event_id}/":
@@ -78,7 +78,7 @@
   "/feed/":
     "get":
       "summary": "Получить непустые подборки"
-      "parameters": [{"name": "q", "in": "query", "schema": {"type": "string"}}, {"name": "type", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}}, "style": "form", "explode": true}, {"name": "tag", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "date_from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "date_to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "time_from", "in": "query", "schema": {"type": "string"}}, {"name": "format", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["offline", "online", "hybrid"]}}, "style": "form", "explode": true}, {"name": "price_max", "in": "query", "schema": {"type": "integer"}}, {"name": "metro", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "district", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "level", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "team_size", "in": "query", "schema": {"type": "integer"}}, {"name": "registration", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["open", "unknown", "closed"]}}, "style": "form", "explode": true}, {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline"]}}, {"name": "quick", "in": "query", "schema": {"type": "string", "enum": ["today", "tomorrow", "weekend"]}}, {"name": "class_end", "in": "query", "schema": {"type": "string"}}, {"name": "travel_minutes", "in": "query", "schema": {"type": "integer"}}]
+      "parameters": [{"name": "q", "in": "query", "schema": {"type": "string"}}, {"name": "type", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}}, "style": "form", "explode": true}, {"name": "tag", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "date_from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "date_to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "time_from", "in": "query", "schema": {"type": "string"}}, {"name": "format", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["offline", "online", "hybrid"]}}, "style": "form", "explode": true}, {"name": "price_max", "in": "query", "schema": {"type": "integer"}}, {"name": "metro", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "district", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "level", "in": "query", "schema": {"type": "array", "items": {"type": "string"}}, "style": "form", "explode": true}, {"name": "team_size", "in": "query", "schema": {"type": "integer"}}, {"name": "registration", "in": "query", "schema": {"type": "array", "items": {"type": "string", "enum": ["open", "unknown", "closed"]}}, "style": "form", "explode": true}, {"name": "sort", "in": "query", "schema": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline", "popularity", "scale"], "description": "Популярность и масштаб по убыванию. При равенстве starts_at и id по возрастанию. Масштаб с null в конце."}}, {"name": "quick", "in": "query", "schema": {"type": "string", "enum": ["today", "tomorrow", "weekend"]}}, {"name": "class_end", "in": "query", "schema": {"type": "string"}}, {"name": "travel_minutes", "in": "query", "schema": {"type": "integer"}}]
       "security": []
       "responses":
         "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"sections": {"type": "array", "items": {"type": "object", "properties": {"key": {"type": "string", "enum": ["for_you", "weekend", "registration_ending"]}, "results": {"type": "array", "items": {"$ref": "#/components/schemas/Event"}}}}}}}}}}
@@ -164,7 +164,7 @@
       "summary": "Личные планы"
       "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}}]
       "responses":
-        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "title": {"type": "string"}, "starts_at": {"type": "string", "format": "date-time"}, "ends_at": {"type": "string", "format": "date-time", "nullable": true}, "price": {"type": "integer", "nullable": true}, "type": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}, "format": {"type": "string", "enum": ["offline", "online", "hybrid"], "nullable": true}, "metro": {"type": "string", "nullable": true}, "district": {"type": "string", "nullable": true}, "venue": {"type": "string", "nullable": true}, "organizer": {"type": "string"}, "registration": {"type": "string", "enum": ["open", "unknown", "closed"]}, "registration_deadline": {"type": "string", "format": "date-time", "nullable": true}, "status": {"type": "string", "enum": ["draft", "published", "cancelled"]}, "tags": {"type": "array", "items": {"type": "string"}}, "is_favorite": {"type": "boolean"}, "cover_url": {"type": "string", "format": "uri", "nullable": true}, "end_unknown": {"type": "boolean"}, "conflicts_with": {"type": "array", "items": {"type": "integer"}}}}}}, "required": ["count", "next", "results"]}}}}
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"count": {"type": "integer"}, "next": {"type": "string", "format": "uri", "nullable": true}, "previous": {"type": "string", "format": "uri", "nullable": true}, "results": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "title": {"type": "string"}, "starts_at": {"type": "string", "format": "date-time"}, "ends_at": {"type": "string", "format": "date-time", "nullable": true}, "price": {"type": "integer", "nullable": true}, "type": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}, "format": {"type": "string", "enum": ["offline", "online", "hybrid"], "nullable": true}, "metro": {"type": "string", "nullable": true}, "district": {"type": "string", "nullable": true}, "venue": {"type": "string", "nullable": true}, "organizer": {"type": "string"}, "registration": {"type": "string", "enum": ["open", "unknown", "closed"]}, "registration_deadline": {"type": "string", "format": "date-time", "nullable": true}, "status": {"type": "string", "enum": ["draft", "published", "cancelled"]}, "tags": {"type": "array", "items": {"type": "string"}}, "is_favorite": {"type": "boolean"}, "cover_url": {"type": "string", "format": "uri", "nullable": true}, "plans_count": {"type": "integer", "minimum": 0, "description": "Число пользователей с событием в личных планах."}, "expected_attendance": {"type": "integer", "minimum": 1, "nullable": true, "description": "Оценка из подтверждённого анонса."}, "is_large": {"type": "boolean", "description": "Известная оценка от 500 участников включительно."}, "end_unknown": {"type": "boolean"}, "conflicts_with": {"type": "array", "items": {"type": "integer"}}}}}}, "required": ["count", "next", "results"]}}}}
         "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
   "/plans/{event_id}/":
     "put":
@@ -429,7 +429,7 @@
       "parameters": [{"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
       "requestBody":
         "required": true
-        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 80}, "description": {"type": "string", "maxLength": 500}, "emoji": {"type": "string"}, "avatar_url": {"type": "string", "format": "uri"}}, "required": ["name"]}}}
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 80}, "tag": {"type": "string", "maxLength": 5, "nullable": true, "description": "Короткий тег без скобок. Пустая строка и null очищают тег."}, "description": {"type": "string", "maxLength": 500}, "emoji": {"type": "string"}, "avatar_url": {"type": "string", "format": "uri"}}, "required": ["name"]}}}
       "responses":
         "201": {"description": "Запись создана", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamDetail"}}}}
         "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
@@ -447,7 +447,7 @@
       "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "X-CSRFToken", "in": "header", "required": true, "schema": {"type": "string"}}]
       "requestBody":
         "required": true
-        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 80}, "description": {"type": "string", "maxLength": 500}, "emoji": {"type": "string"}, "avatar_url": {"type": "string", "format": "uri"}}}}}
+        "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string", "maxLength": 80}, "tag": {"type": "string", "maxLength": 5, "nullable": true, "description": "Короткий тег без скобок. Пустая строка и null очищают тег."}, "description": {"type": "string", "maxLength": 500}, "emoji": {"type": "string"}, "avatar_url": {"type": "string", "format": "uri"}}}}}
       "responses":
         "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeamDetail"}}}}
         "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
@@ -528,7 +528,7 @@
         "required": true
         "content": {"application/json": {"schema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 16, "maxLength": 128}}, "required": ["token"]}}}
       "responses":
-        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string"}, "emoji": {"type": "string", "nullable": true}, "avatar_url": {"type": "string", "format": "uri", "nullable": true}, "member_count": {"type": "integer"}, "expires_at": {"type": "string", "format": "date-time"}}}}}}
+        "200": {"description": "Успешный ответ", "content": {"application/json": {"schema": {"type": "object", "properties": {"name": {"type": "string"}, "tag": {"type": "string", "maxLength": 5, "nullable": true, "description": "Короткий тег без скобок. Пустая строка и null очищают тег."}, "emoji": {"type": "string", "nullable": true}, "avatar_url": {"type": "string", "format": "uri", "nullable": true}, "member_count": {"type": "integer"}, "expires_at": {"type": "string", "format": "date-time"}}}}}}
         "401": {"description": "Требуется вход", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_authenticated", "message": "Требуется вход", "fields": {}}}}}
         "400": {"description": "Некорректные данные", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "validation_error", "message": "Некорректные данные", "fields": {}}}}}
         "404": {"description": "Объект не найден", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"code": "not_found", "message": "Объект не найден", "fields": {}}}}}
@@ -696,7 +696,10 @@
         "tags": {"type": "array", "items": {"type": "string"}}
         "is_favorite": {"type": "boolean"}
         "cover_url": {"type": "string", "format": "uri", "nullable": true}
-      "required": ["id", "title", "starts_at", "type", "price", "format", "tags", "registration", "is_favorite"]
+        "plans_count": {"type": "integer", "minimum": 0, "description": "Число пользователей с событием в личных планах."}
+        "expected_attendance": {"type": "integer", "minimum": 1, "nullable": true, "description": "Оценка из подтверждённого анонса."}
+        "is_large": {"type": "boolean", "description": "Известная оценка от 500 участников включительно."}
+      "required": ["id", "title", "starts_at", "type", "price", "format", "tags", "registration", "is_favorite", "plans_count", "expected_attendance", "is_large"]
     "EventDetail":
       "type": "object"
       "properties":
@@ -717,6 +720,9 @@
         "tags": {"type": "array", "items": {"type": "string"}}
         "is_favorite": {"type": "boolean"}
         "cover_url": {"type": "string", "format": "uri", "nullable": true}
+        "plans_count": {"type": "integer", "minimum": 0, "description": "Число пользователей с событием в личных планах."}
+        "expected_attendance": {"type": "integer", "minimum": 1, "nullable": true, "description": "Оценка из подтверждённого анонса."}
+        "is_large": {"type": "boolean", "description": "Известная оценка от 500 участников включительно."}
         "description": {"type": "string"}
         "registration_url": {"type": "string", "format": "uri", "nullable": true}
         "online_url": {"type": "string", "format": "uri", "nullable": true}
@@ -729,7 +735,7 @@
         "captain_instructions": {"type": "string", "nullable": true}
         "verified_at": {"type": "string", "format": "date-time", "nullable": true}
         "sources": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "url": {"type": "string", "format": "uri"}, "verified_at": {"type": "string", "format": "date-time"}, "demo": {"type": "boolean"}}, "required": ["name", "url"]}}
-      "required": ["id", "title", "starts_at", "type", "price", "format", "tags", "registration", "is_favorite"]
+      "required": ["id", "title", "starts_at", "type", "price", "format", "tags", "registration", "is_favorite", "plans_count", "expected_attendance", "is_large"]
     "User":
       "type": "object"
       "properties":
@@ -742,17 +748,19 @@
       "properties":
         "id": {"type": "integer"}
         "name": {"type": "string"}
+        "tag": {"type": "string", "maxLength": 5, "nullable": true, "description": "Короткий тег без скобок. Пустая строка и null очищают тег."}
         "description": {"type": "string"}
         "emoji": {"type": "string", "nullable": true}
         "avatar_url": {"type": "string", "format": "uri", "nullable": true}
         "member_count": {"type": "integer"}
         "my_role": {"type": "string", "enum": ["owner", "admin", "member"]}
-      "required": ["id", "name", "my_role"]
+      "required": ["id", "name", "tag", "my_role"]
     "TeamDetail":
       "type": "object"
       "properties":
         "id": {"type": "integer"}
         "name": {"type": "string"}
+        "tag": {"type": "string", "maxLength": 5, "nullable": true, "description": "Короткий тег без скобок. Пустая строка и null очищают тег."}
         "description": {"type": "string"}
         "emoji": {"type": "string", "nullable": true}
         "avatar_url": {"type": "string", "format": "uri", "nullable": true}
@@ -847,7 +855,7 @@
         "level": {"type": "array", "items": {"type": "string"}}
         "team_size": {"type": "integer"}
         "registration": {"type": "array", "items": {"type": "string", "enum": ["open", "unknown", "closed"]}}
-        "sort": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline"]}
+        "sort": {"type": "string", "enum": ["starts_at", "price", "deadline", "registration_deadline", "popularity", "scale"], "description": "Популярность и масштаб по убыванию. При равенстве starts_at и id по возрастанию. Масштаб с null в конце."}
         "quick": {"type": "string", "enum": ["today", "tomorrow", "weekend"]}
         "class_end": {"type": "string"}
         "travel_minutes": {"type": "integer"}

@@ -18,9 +18,14 @@
       "registration": "open",
       "registration_deadline": null,
       "status": "published",
-      "tags": ["AI"],
+      "tags": [
+        "AI"
+      ],
       "is_favorite": false,
-      "cover_url": null
+      "cover_url": null,
+      "plans_count": 3,
+      "expected_attendance": null,
+      "is_large": false
     }
   ]
 }

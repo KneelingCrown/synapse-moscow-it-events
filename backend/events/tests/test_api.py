@@ -299,3 +299,84 @@ class AppTest(TestCase):
         forbidden = client.post(API + "auth/demo/", {"user": "gor"}, format="json",
                                 HTTP_X_CSRFTOKEN=good.data["csrf_token"])
         self.assertEqual(forbidden.status_code, 404)
+
+    def test_team_tag_is_optional_validated_and_editable(self):
+        old_id = self.create_team()
+        self.assertIsNone(self.get(self.owner, f"teams/{old_id}/").data["tag"])
+        invalid_tags = ("SYNAP6", "[SYN]", "(SYN)", "〈IT〉", "<AI>")
+        for tag in invalid_tags:
+            response = self.post(self.owner, "teams/", {"name": "Команда", "tag": tag})
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("tag", response.data["fields"])
+        result = self.post(self.owner, "teams/", {"name": "🚀 SYNAPSE", "tag": " SYN "})
+        self.assertEqual(result.status_code, 201, result.data)
+        self.assertEqual(result.data["name"], "🚀 SYNAPSE")
+        self.assertEqual(result.data["tag"], "SYN")
+        self.assertIsNone(result.data["emoji"])
+        path = f"teams/{result.data['id']}/"
+        self.assertEqual(self.patch(self.owner, path, {"tag": "МКВ12"}).data["tag"], "МКВ12")
+        self.assertEqual(self.patch(self.owner, path, {"description": "Участники"}).data["tag"], "МКВ12")
+        teams = self.get(self.owner, "teams/").data["results"]
+        self.assertEqual([team["tag"] for team in teams], [None, "МКВ12"])
+        invitation = self.post(self.owner, f"{path}invites/").data
+        self.assertEqual(
+            self.post(self.first, "invites/preview/", {"token": invitation["token"]}).data["tag"],
+            "МКВ12",
+        )
+        self.assertIsNone(self.patch(self.owner, path, {"tag": ""}).data["tag"])
+        self.assertIsNone(self.patch(self.owner, path, {"tag": None}).data["tag"])
+
+    def test_catalog_popularity_counts_personal_plans_before_pagination(self):
+        other_tag = Tag.objects.create(name="Python")
+        for i in range(21):
+            entry = Event.objects.create(
+                title=f"Ранняя встреча {i}", organizer="S", price=0,
+                status="published", starts_at=self.event.starts_at - timedelta(hours=1),
+            )
+            entry.tags.add(other_tag)
+        paid = Event.objects.create(
+            title="Платная", organizer="S", price=500, status="published", starts_at=self.event.starts_at,
+        )
+        paid.tags.add(other_tag)
+        self.event.tags.add(other_tag)
+        for client in (self.owner, self.first):
+            for _ in range(2):
+                response = self.put(client, f"plans/{self.event.pk}/")
+                self.assertEqual(response.status_code, 200, response.data)
+        for client in self.clients:
+            self.put(client, f"plans/{paid.pk}/")
+        self.put(self.second, f"favorites/{self.event.pk}/")
+        query = "events/?tag=AI&tag=Python&sort=popularity&price_max=0"
+        first_page = self.get(APIClient(), query).data
+        second_page = self.get(APIClient(), query + "&page=2").data
+        self.assertEqual(first_page["count"], 22)
+        self.assertEqual(first_page["results"][0]["id"], self.event.pk)
+        self.assertEqual(first_page["results"][0]["plans_count"], 2)
+        self.assertTrue(all(entry["plans_count"] == 0 for entry in first_page["results"][1:]))
+        self.assertEqual(len(second_page["results"]), 2)
+        self.assertIn("sort=popularity", first_page["next"])
+        self.assertIn("price_max=0", first_page["next"])
+        self.assertEqual(self.delete(self.first, f"plans/{self.event.pk}/").status_code, 204)
+        self.assertEqual(self.get(APIClient(), f"events/{self.event.pk}/").data["plans_count"], 1)
+
+    def test_catalog_scale_sorts_unknown_last_and_flags_large(self):
+        event_list = []
+        tag = self.event.tags.get()
+        for value in (None, 499, 500, 3000, 500):
+            item = Event.objects.create(
+                title="Шкала", organizer="S", price=0,
+                status="published", starts_at=self.event.starts_at, expected_attendance=value,
+            )
+            item.tags.add(tag)
+            event_list.append(item)
+        response = self.get(APIClient(), "events/?tag=AI&sort=scale&price_max=0&q=Шкала")
+        self.assertEqual(response.status_code, 200, response.data)
+        results = response.data["results"]
+        self.assertEqual([entry["id"] for entry in results],
+                         [event_list[i].id for i in (3, 2, 4, 1, 0)])
+        self.assertEqual([entry["expected_attendance"] for entry in results],
+                         [3000, 500, 500, 499, None])
+        self.assertEqual([entry["is_large"] for entry in results], [True, True, True, False, False])
+        detail = self.get(APIClient(), f"events/{event_list[3].id}/").data
+        self.assertEqual(detail["expected_attendance"], 3000)
+        self.assertTrue(detail["is_large"])

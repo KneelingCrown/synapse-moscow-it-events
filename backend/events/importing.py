@@ -50,6 +50,9 @@ class Entry(serializers.Serializer):
     district = serializers.CharField(max_length=100, default="", allow_blank=True)
     metro = serializers.CharField(max_length=100, default="", allow_blank=True)
     price = serializers.IntegerField(min_value=0, max_value=10**9, default=None, allow_null=True)
+    expected_attendance = serializers.IntegerField(
+        min_value=1, max_value=2**31 - 1, required=False, allow_null=True,
+    )
     team_min = serializers.IntegerField(min_value=1, max_value=1000, default=None, allow_null=True)
     team_max = serializers.IntegerField(min_value=1, max_value=1000, default=None, allow_null=True)
     requirements = serializers.CharField(max_length=5000, default="", allow_blank=True)
@@ -88,7 +91,7 @@ def parse_entry(raw):
         if not isinstance(key, str):
             continue
         key = KEYS.get(key.strip(), key.strip())
-        if value is None or value == "":
+        if value == "" or (value is None and key != "expected_attendance"):
             continue
         if key in LIST_KEYS and isinstance(value, str):
             value = [item.strip() for item in value.split("|") if item.strip()]

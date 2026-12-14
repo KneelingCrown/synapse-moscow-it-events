@@ -53,7 +53,7 @@ class OriginAdmin(admin.ModelAdmin):
 @admin.register(Team)
 class TeamAdmin(admin.ModelAdmin):
     list_display = ["name", "emoji"]
-    readonly_fields = ["name", "emoji", "description", "avatar_url"]
+    readonly_fields = ["name", "tag", "emoji", "description", "avatar_url"]
 
     def has_add_permission(self, request):
         return False
