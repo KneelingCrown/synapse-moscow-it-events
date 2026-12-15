@@ -69,6 +69,7 @@ export function EventCard({
         </div>
       </a>
       <button
+        data-haptic-after
         disabled={busy}
         aria-label={e.is_favorite ? 'Убрать из избранного' : 'В избранное'}
         aria-pressed={e.is_favorite}

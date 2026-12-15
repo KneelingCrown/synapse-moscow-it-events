@@ -89,6 +89,7 @@ export function EventTools({
     if (!data.data) return data.error && path === 'plans' ? <Wait state={data} /> : null
     return (
       <button
+        data-haptic-after
         className={path === 'plans' && !on ? 'solid' : undefined}
         disabled={a.busy}
         onClick={() =>

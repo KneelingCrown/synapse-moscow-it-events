@@ -7,7 +7,7 @@ import { Confirmation } from './Confirm'
 import { catalogParams, changeFilter } from './api/filters'
 import { Collections } from './Collections'
 import { dates } from './options'
-import { FilterFields, Feed, SaveSearch } from './Discovery'
+import { FilterFields, Feed } from './Discovery'
 import { feedback, transition, useSwipe } from './motion.ts'
 import { Workspace, Navigation } from './Workspace'
 import { launchPath, useClock } from './useData'
@@ -332,7 +332,6 @@ export default function App() {
     open(0)
     showFeed(false)
     go(false)
-    feedback()
   }
   const listing = (page?.results || []).filter((e) => fav || !stateOf(e, now))
   const attendance = useAttendance(fav && !offline && !id && !route ? listing : [], now)
@@ -351,7 +350,18 @@ export default function App() {
     }
   }, [fav, page, num, update])
   return (
-    <div className={light ? styles.shell + ' ' + styles.light : styles.shell}>
+    <div
+      className={light ? styles.shell + ' ' + styles.light : styles.shell}
+      onClickCapture={(event) => {
+        if (!event.detail || !(event.target instanceof Element)) return
+        const control = event.target.closest(
+          'button, a[href], [role="button"], input[type="checkbox"], input[type="radio"]',
+        )
+        if (control && !control.matches(':disabled, [aria-disabled="true"], [data-haptic-after]')) {
+          feedback()
+        }
+      }}
+    >
       <div
         className={styles.launch}
         aria-hidden="true"
@@ -515,7 +525,6 @@ export default function App() {
                       >
                         Сбросить фильтры
                       </button>
-                      {!offline && <SaveSearch query={query} />}
                     </div>
                     <button
                       className="solid show-results"

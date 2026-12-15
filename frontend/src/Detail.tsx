@@ -1,7 +1,7 @@
 import { Icon } from './Icon'
 import { Loading } from './Shared'
 import { stateOf } from './lifecycle'
-import { useSwipe, feedback } from './motion.ts'
+import { useSwipe } from './motion.ts'
 import { useClock } from './useData'
 import { EventTools } from './EventTools'
 import { offline } from './api/client'
@@ -122,6 +122,7 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
                 <span>Ссылка для регистрации недоступна</span>
               ))}
             <button
+              data-haptic-after
               disabled={busy}
               onClick={async () => {
                 if (await save(e)) set({ ...e, is_favorite: !e.is_favorite })
@@ -135,7 +136,6 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
               {!closed && (
                 <a
                   className="team-action"
-                  onClick={() => feedback()}
                   href={teamId ? '#team/' + teamId + '/' + id : '#teams/' + id}
                 >
                   Предложить команде

@@ -24,7 +24,7 @@ type Search = {
   name: string
   filters: Record<string, string | string[]>
 }
-export function SaveSearch({ query, done }: { query: URLSearchParams; done?: () => void }) {
+function SaveSearch({ query, done }: { query: URLSearchParams; done?: () => void }) {
   const a = useAction()
   const [signature, set] = useState<string>()
   const saved = signature === query.toString()

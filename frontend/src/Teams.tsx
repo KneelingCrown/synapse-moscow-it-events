@@ -441,6 +441,7 @@ export function Vote({ id }: { id: number }) {
           <div className="switches">
             {Object.entries(choices).map(([choice, label]) => (
               <button
+                data-haptic-after
                 key={choice}
                 disabled={a.busy}
                 aria-pressed={choice === own?.choice}
@@ -718,7 +719,6 @@ function Matches({ teamId }: { teamId: number }) {
             </small>
           )}
           <a
-            onClick={() => feedback()}
             className="propose"
             href={'#team/' + teamId + '/' + event.id}
           >

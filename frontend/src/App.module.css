@@ -423,6 +423,7 @@ nav button {
 @media (prefers-reduced-motion: no-preference) {
   nav button {
     transition:
+      transform 140ms ease-out,
       background-color 0.24s,
       color 0.24s;
   }
@@ -571,7 +572,8 @@ header select,
   }
   main button:enabled:active,
   main a:active,
-  header button:active {
+  header button:enabled:active,
+  nav button:enabled:active {
     transform: scale(0.98);
   }
 }
