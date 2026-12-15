@@ -69,6 +69,33 @@ class AppTest(TestCase):
         self.assertEqual(accepted.status_code, 200, accepted.data)
         return token
 
+    def test_people_and_direct_invitations(self):
+        team = self.create_team()
+        other = self.create_team("Другая")
+        self.invite(team, self.first)
+        target = {"user_id": self.users[1].pk}
+        profile = f"people/{self.users[1].pk}/"
+        send = f"teams/{other}/invite-friend/"
+        self.assertEqual(self.get(self.outsider, profile).status_code, 404)
+        self.assertEqual(self.post(self.outsider, "friend-requests/", target).status_code, 404)
+        self.assertEqual(self.post(self.owner, send, target).status_code, 403)
+        self.assertEqual(self.get(self.owner, profile).data["common_teams"][0]["id"], team)
+        link = self.post(self.owner, "friend-requests/", target).data
+        self.patch(self.first, f"friend-requests/{link['id']}/", {"status": "accepted"})
+        self.assertEqual(self.get(self.owner, profile).data["invite_choices"][0]["id"], other)
+        self.assertEqual(self.post(self.owner, send, target).status_code, 201)
+        self.post(self.owner, send, target)
+        inbox = self.get(self.first, "team-invitations/").data
+        self.assertEqual(inbox["count"], 1)
+        reply = f"team-invitations/{inbox['results'][0]['id']}/"
+        self.assertEqual(self.post(self.outsider, reply).status_code, 404)
+        self.assertEqual(self.delete(self.first, reply).status_code, 204)
+        self.assertEqual(self.post(self.first, reply).status_code, 404)
+        new = self.post(self.owner, send, target).data
+        self.assertEqual(self.post(self.first, f"team-invitations/{new['id']}/").status_code, 204)
+        self.assertTrue(TeamMember.objects.filter(team_id=other, user=self.users[1]).exists())
+        self.assertEqual(self.post(self.owner, send, target).status_code, 409)
+
     def test_catalog_search_filters_and_private_favorites(self):
         Event.objects.create(title="ЁЛКА", organizer="S", starts_at=self.event.starts_at,
                              format="online", status="published")

@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from .api_errors import Problem
 from .catalog import moscow_iso, paginated, plans_count_for, serialize_event, upcoming_events
 from .models import (
-    Event, MemberTag, Notification, Profile, Proposal, ProposalMember, Team, TeamInvite,
+    Event, MemberTag, Notification, Profile, Proposal, ProposalMember, Team, TeamInvite, TeamInvitation,
     TeamMember, TeamPlan, TeamTag, Vote,
 )
 from .normalization import normalize
@@ -138,6 +138,7 @@ def transfer(request, team_id):
         member.save(update_fields=["role"])
         target.role = Roles.OWNER
         target.save(update_fields=["role"])
+        TeamInvitation.objects.filter(team_id=team_id, sender=member.user).delete()
     return Response(serialize_team(member.team, member.role, True))
 
 
@@ -156,6 +157,8 @@ def member_detail(request, team_id, user_id):
         permitted(actor, Roles.OWNER)
         target.role = validated(RoleInput, request.data)["role"]
         target.save(update_fields=["role"])
+        if target.role == Roles.MEMBER:
+            TeamInvitation.objects.filter(team_id=team_id, sender=target.user).delete()
         return Response({"user_id": target.user_id, "role": target.role})
     if actor.pk != target.pk and not (actor.role == Roles.OWNER or (
             actor.role == Roles.ADMIN and target.role == Roles.MEMBER)):
@@ -163,6 +166,7 @@ def member_detail(request, team_id, user_id):
     Proposal.objects.filter(team_id=team_id, status=Status.OPEN, electors__user_id=user_id).update(
         status=Status.CANCELLED
     )
+    TeamInvitation.objects.filter(team_id=team_id, sender=target.user).delete()
     target.delete()
     return Response(status=204)
 
@@ -225,6 +229,7 @@ def accept_invite(request):
     invitation = live_invite(request.data)
     member, created = TeamMember.objects.get_or_create(team=invitation.team, user=request.user)
     if created:
+        TeamInvitation.objects.filter(team=invitation.team, recipient=request.user).delete()
         invitation.used_at = timezone.now()
         invitation.save(update_fields=["used_at"])
     return Response(serialize_team(invitation.team, member.role, True))

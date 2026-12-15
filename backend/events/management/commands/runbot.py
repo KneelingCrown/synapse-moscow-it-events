@@ -2,7 +2,7 @@ import asyncio
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import CommandStart
-from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup, WebAppInfo
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from aiogram.utils.token import TokenValidationError, validate_token
 from asgiref.sync import sync_to_async
 from django.conf import settings
@@ -25,9 +25,8 @@ async def poll(token, url):
     @router.message(CommandStart(), F.chat.type == "private")
     async def on_start(message: Message):
         await allow_user(message)
-        keyboard = ReplyKeyboardMarkup(
-            keyboard=[[KeyboardButton(text="Открыть афишу", web_app=WebAppInfo(url=url))]],
-            resize_keyboard=True,
+        keyboard = InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="Открыть афишу", web_app=WebAppInfo(url=url))]],
         )
         await message.answer("Открывайте афишу и планируйте участие в SYNAPSE.", reply_markup=keyboard)
 

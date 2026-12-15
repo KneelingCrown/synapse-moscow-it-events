@@ -275,6 +275,18 @@ class MemberTag(models.Model):
         constraints = [models.UniqueConstraint(fields=["member", "tag"], name="member_tag_pair")]
 
 
+class TeamInvitation(models.Model):
+    team = models.ForeignKey(Team, on_delete=models.CASCADE)
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["team", "recipient"], name="one_team_invitation"),
+        ]
+
+
 class TeamInvite(models.Model):
     team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="invites")
     token_hash = models.CharField(max_length=64, unique=True)

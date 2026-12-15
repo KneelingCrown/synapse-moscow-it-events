@@ -17,6 +17,8 @@ class Command(BaseCommand):
             slug="moscow-preview-2026-12-14",
             defaults={"name": "SYNAPSE · ручная сверка 14.12.2026"},
         )
+        source.name = "SYNAPSE · ручная сверка 14–15.12.2026"
+        source.save(update_fields=["name"])
         file = settings.REPO_DIR / "contracts/examples/moscow-preview-events.json"
         call_command("import_events", str(file), source=source.slug, stdout=self.stdout, stderr=self.stderr)
         if options["publish"]:

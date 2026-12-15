@@ -15,7 +15,8 @@ from rest_framework.response import Response
 from .api_errors import Problem
 from .catalog import moscow_iso, paginated, parsed_filters, serialize_event, visible_events
 from .models import Attendance, Collection, Favorite, FriendLink, Friendship, PersonalPlan, Preference, Profile, SavedSearch
-from .teams import TokenInput, start_link, token_hash, user_card, validated
+from .models import TeamInvitation, TeamMember
+from .teams import Roles, permitted, team_member, UserInput, TokenInput, start_link, token_hash, user_card, validated
 
 SKILLS = ("backend", "frontend", "ui/ux", "ml", "data", "qa", "devops", "security", "mobile", "product")
 
@@ -213,7 +214,13 @@ def friend_requests(request):
         return paginated(request, friendship_query(request.user).filter(
             status=Friendship.Status.PENDING,
         ).order_by("pk"), lambda link: serialize_friendship(link, request.user))
-    other = friend_link_user(request.data)
+    if "user_id" in request.data:
+        target = validated(UserInput, request.data)["user_id"]
+        other = get_object_or_404(
+            Profile, user_id=target, user__teammember__team_id__in=team_ids(request.user),
+        ).user
+    else:
+        other = friend_link_user(request.data)
     if other.pk == request.user.pk:
         raise Problem(400, "self_friendship", "Нельзя отправить запрос самому себе.")
     first, last = sorted([request.user.pk, other.pk])
@@ -295,3 +302,80 @@ def saved_search(request, search_id):
         setattr(search, key, value)
     search.save()
     return Response(serialize_search(search))
+
+
+def team_ids(user):
+    return TeamMember.objects.filter(user=user).values_list("team_id", flat=True)
+
+
+def relationship(user, target):
+    low, high = sorted([user.pk, target])
+    return Friendship.objects.filter(user_low_id=low, user_high_id=high).first()
+
+
+def active_invitations(user):
+    return TeamInvitation.objects.filter(
+        recipient=user, expires_at__gt=timezone.now(),
+    ).exclude(team_id__in=team_ids(user))
+
+
+@api_view(["GET"])
+def person(request, user_id):
+    mine = TeamMember.objects.filter(user=request.user).select_related("team")
+    shared = mine.filter(team_id__in=team_ids(user_id))
+    link = relationship(request.user, user_id)
+    friends = bool(link and link.status == Friendship.Status.ACCEPTED)
+    if not friends and not shared.exists():
+        raise Problem(404, "profile_hidden", "Профиль доступен друзьям и участникам общей команды.")
+    profile = get_object_or_404(Profile.objects.select_related("user"), user_id=user_id)
+    choices = []
+    if friends:
+        pending = set(active_invitations(profile.user).values_list("team_id", flat=True))
+        for member in mine.filter(role__in=[Roles.OWNER, Roles.ADMIN]).exclude(team_id__in=team_ids(user_id)):
+            choices.append({"id": member.team_id, "name": member.team.name, "sent": member.team_id in pending})
+    return Response({
+        **user_card(profile.user),
+        "common_teams": [{"id": m.team_id, "name": m.team.name} for m in shared],
+        "friendship": serialize_friendship(link, request.user) if link and link.status != Friendship.Status.DECLINED else None,
+        "invite_choices": choices,
+    })
+
+
+@api_view(["POST"])
+@transaction.atomic
+def invite_friend(request, team_id):
+    actor = team_member(request.user, team_id)
+    permitted(actor, Roles.OWNER, Roles.ADMIN)
+    target = validated(UserInput, request.data)["user_id"]
+    link = relationship(request.user, target)
+    if not link or link.status != Friendship.Status.ACCEPTED:
+        raise Problem(403, "friends_only", "Сначала добавьте пользователя в друзья.")
+    if actor.team.members.filter(user_id=target).exists():
+        raise Problem(409, "already_member", "Пользователь уже в команде.")
+    TeamInvitation.objects.filter(team_id=team_id, recipient_id=target, expires_at__lte=timezone.now()).delete()
+    invitation, created = TeamInvitation.objects.get_or_create(
+        team_id=team_id, recipient_id=target,
+        defaults={"sender": request.user, "expires_at": timezone.now() + timedelta(days=1)},
+    )
+    return Response({"id": invitation.pk}, status=201 if created else 200)
+
+
+@api_view(["GET"])
+def invitations(request):
+    query = active_invitations(request.user).select_related("team", "sender__synapse_profile").order_by("-pk")
+    return paginated(request, query, lambda item: {
+        "id": item.pk, "team_id": item.team_id, "name": item.team.name,
+        "sender": user_card(item.sender), "expires_at": moscow_iso(item.expires_at),
+    })
+
+
+@api_view(["POST", "DELETE"])
+@transaction.atomic
+def invitation_reply(request, invitation_id):
+    invitation = get_object_or_404(active_invitations(request.user), pk=invitation_id)
+    if request.method == "POST":
+        actor = team_member(invitation.sender, invitation.team_id)
+        permitted(actor, Roles.OWNER, Roles.ADMIN)
+        TeamMember.objects.get_or_create(team=actor.team, user=request.user)
+    invitation.delete()
+    return Response(status=204)
