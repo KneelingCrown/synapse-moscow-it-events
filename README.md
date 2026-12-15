@@ -1,20 +1,59 @@
 # S.Y.N.A.P.S.E.
+
 Агрегатор IT-мероприятий Москвы. Курсовой проект команды МАИ.
 
-## Локальный запуск
+Сервер Django находится в `backend/`. API описан в [контракте для фронтенда](contracts/README.md) и [OpenAPI](contracts/openapi.yaml).
 
-Из корня репозитория в терминале macOS или Linux выполните команды ниже. Понадобится Python 3.12.
+## Локальный запуск на macOS или Linux
+
+Понадобится Python 3.12. Выполните из корня репозитория.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
+export SYNAPSE_DEMO=1
+python manage.py migrate --noinput
+python manage.py seed_demo
+python dev.py
 ```
 
-Первая команда миграции создаст локальную базу SQLite. Стартовая страница доступна по адресу http://127.0.0.1:8000/.
+Команда `dev.py` сама применяет миграции перед запуском. Демо-каталог и четыре роли используют отдельную базу `db.demo.sqlite3`. Каталог доступен на http://127.0.0.1:8000/api/v1/events/.
 
-Для входа в админку по адресу http://127.0.0.1:8000/admin/ создайте локального администратора командой `python manage.py createsuperuser`.
+На Windows в PowerShell используйте `py -3.12 -m venv .venv`, `.\.venv\Scripts\Activate.ps1` и `$env:SYNAPSE_DEMO = "1"`. Если PowerShell запрещает сценарий активации, запускайте команды с `.\.venv\Scripts\python.exe` вместо `python`. Windows-прогон выполняется на машине участника.
 
-При отключении режима отладки через `DJANGO_DEBUG=0` задайте секретный ключ через переменную окружения `DJANGO_SECRET_KEY`.
+## Редактор, импорт и запросы к БД
+
+1. Создайте редактора командой `python manage.py createsuperuser` и откройте http://127.0.0.1:8000/admin/.
+2. Добавьте источник в `Sources`, задайте его `slug`.
+3. Импортируйте JSON или CSV. Формат полей описан в [контракте](contracts/README.md#формат-импорта).
+4. В `Event origins` просмотрите кандидаты и данные. Действие «Подтвердить, связать с совпадением и опубликовать» публикует событие или добавляет ссылку к уже существующему. Другое действие сохраняет совпадение как самостоятельную карточку.
+
+```bash
+python manage.py import_events input.json --source source-a
+python manage.py import_events input.csv --source source-b
+python manage.py list_events --format offline --price-max 0
+python manage.py show_event_sources 1
+python manage.py test events.tests
+```
+
+В деморежиме можно прогнать планировщик командой `python manage.py send_notifications`. Доставка в Telegram в этом режиме заменяется состоянием `demo` для пользователей, включивших напоминания.
+
+## Подключение Telegram и развёртывание
+
+Храните настройки в переменных окружения или в локальном `.env` по [образцу](.env.example). Для общего HTTPS-домена нужны `DJANGO_DEBUG=0`, `SYNAPSE_DEMO=0`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` и `TELEGRAM_MINI_APP_URL`. Сгенерируйте ключ Django на сервере.
+
+```bash
+python manage.py shell -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput
+python manage.py runbot
+```
+
+Разместите собранный клиент и `/api/v1/` на одном HTTPS-домене. Пример для локального Vite-прокси есть в контракте. Для публичного сервера используйте WSGI или ASGI и прокси, который обслуживает собранный клиент и статику админки. Установите `DJANGO_TRUST_PROXY=1` только если доверенный прокси перезаписывает `X-Forwarded-Proto`. Закройте прямой внешний доступ к Django.
+
+Укажите HTTPS-адрес в BotFather для Main Mini App. Процесс `runbot` отвечает на `/start`. Запускайте `python manage.py send_notifications` раз в минуту. Перед демонстрацией проверьте вход и личное сообщение с реальным тестовым ботом.
+
+## Приёмка
+
+Серверные тесты покрывают вход с CSRF, локальный импорт, фильтрацию, права доступа и командное голосование, экспорт календаря, очередь уведомлений и часть дополнительных сценариев. Для совместной приёмки нужны клиент Гора, реальный токен тестового бота и HTTPS-адрес. В демо-пакете используются синтетические записи и адреса `example.com`. Пользовательский прогон и результаты Telegram-доставки фиксируются отдельно.

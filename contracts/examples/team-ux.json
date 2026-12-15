@@ -1,0 +1,20 @@
+{
+  "id": 7,
+  "name": "🧠 SYNAPSE",
+  "tag": "SYN",
+  "description": "",
+  "emoji": null,
+  "avatar_url": null,
+  "member_count": 1,
+  "my_role": "owner",
+  "members": [
+    {
+      "id": 2,
+      "display_name": "Гор",
+      "photo_url": null,
+      "role": "owner",
+      "tags": []
+    }
+  ],
+  "tags": []
+}

@@ -1,0 +1,31 @@
+[
+  {
+    "external_key": "ai-lab-1",
+    "source_url": "https://example.com/synapse/ai-lab",
+    "title": "AI Lab",
+    "starts_at": "2027-01-16T17:15:00+03:00",
+    "ends_at": "2027-01-16T19:00:00+03:00",
+    "organizer": "SYNAPSE Demo",
+    "city": "Москва",
+    "venue": "Учебная площадка",
+    "metro": "Аэропорт",
+    "type": "meetup",
+    "format": "offline",
+    "price": 0,
+    "registration": "open",
+    "registration_url": "https://example.com/synapse/register",
+    "tags": ["AI"]
+  },
+  {
+    "external_key": "ai-lab-2",
+    "source_url": "https://example.com/synapse/ai-lab-2",
+    "title": "AI Lab",
+    "starts_at": "2027-01-23T17:15:00+03:00",
+    "organizer": "SYNAPSE Demo",
+    "city": "Москва",
+    "venue": "Учебная площадка",
+    "type": "meetup",
+    "format": "offline",
+    "tags": ["AI"]
+  }
+]
