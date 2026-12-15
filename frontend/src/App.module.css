@@ -667,19 +667,6 @@ header select,
       translate: 0 -4px;
     }
   }
-  .art svg {
-    animation: wave 300ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  @keyframes wave {
-    from {
-      transform: translateX(6%) scale(1.08);
-      opacity: 0.5;
-    }
-  }
-  .row,
-  .hero {
-    animation: enter 190ms ease-out;
-  }
   nav button[aria-pressed='true'] svg {
     animation: saved 260ms ease-out;
   }

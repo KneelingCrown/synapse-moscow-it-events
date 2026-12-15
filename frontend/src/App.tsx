@@ -11,10 +11,9 @@ import { FilterFields, Feed } from './Discovery'
 import { feedback, transition, useSwipe } from './motion.ts'
 import { Workspace, Navigation } from './Workspace'
 import { launchPath, useClock } from './useData'
-import { nextPage } from './api/catalog'
 import styles from './App.module.css'
 import { OpenEvent } from './openEvent'
-import { useState, useEffect, useCallback, type ContextType } from 'react'
+import { useState, useEffect, useCallback, useRef, type ContextType } from 'react'
 import {
   getEvents,
   getFavorites,
@@ -56,6 +55,7 @@ export default function App() {
   const [source, setSource] = useState<{ event: EventSummary; link: HTMLAnchorElement }>()
   const [query, setQuery] = useState(() => {
     const params = new URLSearchParams(location.search)
+    params.delete('page')
     return catalogParams(params)
   })
   const [feed, showFeed] = useState(false)
@@ -85,7 +85,8 @@ export default function App() {
   )
   const [ready, connected] = useState(false)
   const [authTry, reconnect] = useState(0)
-  const [savedPage, paginate] = useState(1)
+  const [limit, setLimit] = useState(20)
+  const more = useRef<HTMLButtonElement>(null)
   const [q, setSearch] = useState(query.get('q') || '')
 
   const api = query.toString()
@@ -120,12 +121,12 @@ export default function App() {
     if (!ready) return
     const ctrl = new AbortController()
     const task = fav
-      ? getFavorites(savedPage, ctrl.signal)
+      ? getFavorites(ctrl.signal)
       : getEvents(new URLSearchParams(searchParams), ctrl.signal)
     task
       .then((data) => {
         if (ctrl.signal.aborted) return
-        setPage(data)
+        setPage({ ...data, results: data.available ?? data.results })
         if (!fav && !searchParams)
           remember((previous) => {
             const rows = data.available || data.results
@@ -146,15 +147,18 @@ export default function App() {
         if (!ctrl.signal.aborted) fail(errorText(e))
       })
     return () => ctrl.abort()
-  }, [ready, searchParams, fav, retry, savedPage, day, session, remember])
+  }, [ready, searchParams, fav, retry, day, session, remember])
   useEffect(() => {
     history.scrollRestoration = 'manual'
     function navigate() {
       document.querySelectorAll<HTMLDialogElement>('dialog.panel[open]').forEach((d) => d.close())
       if (location.hash === '#favorites') {
-        tab(true)
+        if (!fav) {
+          setLimit(20)
+          setPage(undefined)
+          tab(true)
+        }
         showFeed(false)
-        reload((n) => n + 1)
       }
       const target = readId()
       if (!workspaceRoute() && !target && err) {
@@ -164,6 +168,7 @@ export default function App() {
       if (location.hash === '#catalog') {
         if (fav) {
           tab(false)
+          setLimit(20)
           setPage(undefined)
           fail('')
         }
@@ -203,7 +208,10 @@ export default function App() {
       if (params.toString() !== api) {
         fail('')
         say('')
-        if (catalogParams(params).toString() !== searchParams) setPage(undefined)
+        if (catalogParams(params).toString() !== searchParams) {
+          setLimit(20)
+          setPage(undefined)
+        }
         setQuery(params)
         history.replaceState(null, '', location.pathname)
       }
@@ -225,7 +233,10 @@ export default function App() {
     fail('')
     say('')
     setQuery(params)
-    if (catalogParams(params).toString() !== searchParams) setPage(undefined)
+    if (catalogParams(params).toString() !== searchParams) {
+      setLimit(20)
+      setPage(undefined)
+    }
     history.replaceState(null, '', location.pathname)
   }
   async function save(e: EventSummary) {
@@ -235,11 +246,8 @@ export default function App() {
     try {
       const result = await setFavorite(e.id, !e.is_favorite)
       setFlags((prev) => ({ ...prev, [e.id]: result.is_favorite }))
-      if (fav) {
-        if (!result.is_favorite && page?.results.length === 1 && savedPage > 1)
-          paginate(savedPage - 1)
-        else reload((n) => n + 1)
-      } else
+      if (fav) reload((n) => n + 1)
+      else
         setPage(
           (p) =>
             p && {
@@ -277,19 +285,10 @@ export default function App() {
     if (showFav !== fav) {
       tab(showFav)
       setPage(undefined)
-      paginate(1)
+      setLimit(20)
       fail('')
       say('')
     }
-    window.scrollTo(0, 0)
-  }
-  const num = fav ? savedPage : nextPage('?' + query) || 1
-  function goPage(n: number) {
-    if (fav) {
-      fail('')
-      setPage(undefined)
-      paginate(n)
-    } else update('page', String(n))
     window.scrollTo(0, 0)
   }
   function section(i: number) {
@@ -363,11 +362,14 @@ export default function App() {
     }
   }, [stale])
   useEffect(() => {
-    if (!fav && page && !page.results.length && num > 1) {
-      const timer = setTimeout(() => update('page', ''), 0)
-      return () => clearTimeout(timer)
-    }
-  }, [fav, page, num, update])
+    const node = more.current
+    if (!node || id || route || (feed && !fav) || !window.IntersectionObserver) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setLimit(limit + 20)
+    }, { rootMargin: '800px 0px' })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [limit, listing.length, id, route, feed, fav, page])
   return (
     <div
       className={light ? styles.shell + ' ' + styles.light : styles.shell}
@@ -428,7 +430,7 @@ export default function App() {
               fail('')
               setPage(undefined)
               say('')
-              paginate(1)
+              setLimit(20)
             }}
           >
             {Object.entries(users).map(([key, name]) => (
@@ -518,15 +520,6 @@ export default function App() {
                     value={q}
                     onChange={(e) => setSearch(e.target.value)}
                   />
-                  <div className={styles.chips + ' ' + styles.quick}>
-                    {dates
-                      .filter(([v]) => options.quick.has(v) || query.has('quick', v))
-                      .map(([v, l]) => chip('quick', v, l, true))}
-                    {(options.free || query.has('price_max', '0')) &&
-                      chip('price_max', '0', 'Бесплатно')}
-                    {(options.format.includes('offline') || query.has('format', 'offline')) &&
-                      chip('format', 'offline', 'Очно', true)}
-                  </div>
                   <Panel
                     title="Фильтры"
                     triggerClass="filter-trigger"
@@ -539,6 +532,15 @@ export default function App() {
                     onOpen={() => expand(true)}
                   >
                     <div className="filter-scroll">
+                      <div className={styles.chips + ' ' + styles.quick}>
+                        {dates
+                          .filter(([v]) => options.quick.has(v) || query.has('quick', v))
+                          .map(([v, l]) => chip('quick', v, l, true))}
+                        {(options.free || query.has('price_max', '0')) &&
+                          chip('price_max', '0', 'Бесплатно')}
+                        {(options.format.includes('offline') || query.has('format', 'offline')) &&
+                          chip('format', 'offline', 'Очно', true)}
+                      </div>
                       <FilterFields query={query} update={update} extra={!offline} />
                       <button
                         className={styles.reset}
@@ -608,7 +610,7 @@ export default function App() {
                         : 'Совпадений нет. Измените фильтры или запрос.'}
                     </div>
                   )}
-                  {listing.map((e) => (
+                  {listing.slice(0, limit).map((e) => (
                     <EventCard
                       key={e.id}
                       action={fav ? attendance.button(e) : null}
@@ -618,15 +620,10 @@ export default function App() {
                     />
                   ))}
                   {fav && attendance.error && <p role="alert">{attendance.error}</p>}
-                  {page && (
-                    <div className={styles.tools}>
-                      {num > 1 && <button onClick={() => goPage(num - 1)}>Назад</button>}
-                      {page.next && (
-                        <button onClick={() => goPage(nextPage(page.next) ?? num + 1)}>
-                          Дальше
-                        </button>
-                      )}
-                    </div>
+                  {listing.length > limit && (
+                    <button ref={more} onClick={() => setLimit(limit + 20)}>
+                      Показать ещё
+                    </button>
                   )}
                 </>
               )}{' '}

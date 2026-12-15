@@ -116,7 +116,7 @@ export function Profile() {
     <div className="space profile-page">
       <div className="profile-heading">
         <a href="#catalog"><Icon name="back" /> К событиям</a>
-        <h1>{profile.display_name}</h1>
+        {profile.display_name?.trim() && <h1>{profile.display_name.trim()}</h1>}
       </div>
       <div className="switches section-tabs">
         {Object.entries(sections).map(([key, m]) => (

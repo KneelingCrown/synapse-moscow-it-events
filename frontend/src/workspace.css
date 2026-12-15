@@ -401,26 +401,6 @@ main button:enabled:hover:not(.danger) {
       clip-path: circle(var(--radius) at var(--origin));
     }
   }
-  html[data-motion='event']::view-transition-group(cover),
-  html[data-motion='event']::view-transition-group(cover-label) {
-    animation-duration: 300ms;
-    animation-timing-function: cubic-bezier(0.2, 0.78, 0.24, 1);
-  }
-  html[data-motion='event']::view-transition-group(cover) {
-    overflow: clip;
-    border-radius: 16px;
-  }
-  html[data-motion='event']::view-transition-group(cover-label) {
-    z-index: 1;
-  }
-  html[data-motion='event']::view-transition-old(cover),
-  html[data-motion='event']::view-transition-new(cover) {
-    height: 100%;
-    object-fit: cover;
-  }
-  html[data-motion='event']::view-transition-group(root) {
-    animation-duration: 200ms;
-  }
   .meter span {
     transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -1315,6 +1295,7 @@ main .place-list svg {
   font-size: 13px;
 }
 main .filter-trigger {
+  margin-top: 12px;
   width: 100%;
   display: flex;
   align-items: center;
@@ -1489,7 +1470,19 @@ main.detail-open > .space {
 .space.profile-page {
   margin-top: 0;
 }
+.profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.profile-heading h1 {
+  min-width: 0;
+  font-size: 18px;
+  text-align: right;
+}
 .profile-heading a {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1599,4 +1592,22 @@ main.detail-open > .space {
       }
     }
   }
+}
+
+.cover-flight {
+  background: var(--p);
+  position: fixed;
+  inset: 0 auto auto 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  z-index: 1000;
+}
+.cover-flight > .event-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  white-space: nowrap;
 }

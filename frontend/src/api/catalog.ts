@@ -53,8 +53,9 @@ export async function getEvents(params: URLSearchParams, signal?: AbortSignal) {
   }
 }
 
-export function getFavorites(page = 1, signal?: AbortSignal) {
-  return request<CatalogPage>('favorites/?page=' + page, { signal })
+export async function getFavorites(signal?: AbortSignal): Promise<CatalogPage> {
+  const results = await list<EventSummary>('favorites/', signal)
+  return { results, count: results.length, next: null }
 }
 
 export function getEvent(id: number, signal?: AbortSignal) {

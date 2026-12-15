@@ -8,7 +8,7 @@ export const offline = import.meta.env.MODE === 'offline' || import.meta.env.MOD
 
 interface Catalog {
   getEvents(params: URLSearchParams, signal?: AbortSignal): Promise<CatalogPage>
-  getFavorites(page?: number, signal?: AbortSignal): Promise<CatalogPage>
+  getFavorites(signal?: AbortSignal): Promise<CatalogPage>
   getEvent(id: number, signal?: AbortSignal): Promise<EventDetail>
   setFavorite(id: number, enabled: boolean): Promise<{ event_id: number; is_favorite: boolean }>
 }
