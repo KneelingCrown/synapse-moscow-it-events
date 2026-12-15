@@ -81,7 +81,7 @@ function SendInvite({ team, user, label, sent = false, onSent }: {
   )
 }
 
-function PublicProfile({ id }: { id: number }) {
+export function PublicProfile({ id, standalone }: { id: number; standalone?: boolean }) {
   const profile = useData<Person>('people/' + id + '/', 10000)
   const action = useAction()
   const person = profile.data
@@ -97,6 +97,7 @@ function PublicProfile({ id }: { id: number }) {
   }
   return (
     <>
+      {standalone && <h1>{person.display_name}</h1>}
       <div className="profile-summary">
         <Avatar user={person} />
         <strong role="status">

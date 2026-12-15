@@ -32,7 +32,7 @@ import Detail from './Detail'
 const workspaceRoute = () =>
   location.hash === '#profile/radar'
     ? 'radar'
-    : /^#(radar|team|teams|proposal|profile|plans|invite|friend|collection)(\/|$)/.test(
+    : /^#(radar|team|teams|proposal|profile|plans|invite|friend|person|collection)(\/|$)/.test(
           location.hash,
         )
       ? location.hash.slice(1)
