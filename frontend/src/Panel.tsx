@@ -6,13 +6,15 @@ export function Panel({
   label = title,
   accessible,
   onOpen,
+  onClose,
   triggerClass,
 }: {
   title: string
   children: ReactNode
-  label?: string
+  label?: ReactNode
   accessible?: string
   onOpen?: () => void
+  onClose?: () => void
   triggerClass?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -31,7 +33,7 @@ export function Panel({
       >
         {label}
       </button>
-      <dialog ref={ref} aria-labelledby={heading} className="panel">
+      <dialog onClose={onClose} ref={ref} aria-labelledby={heading} className="panel">
         <div className="space">
           <div className="panel-title">
             <h2 id={heading}>{title}</h2>

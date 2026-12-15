@@ -58,7 +58,7 @@ export function launchPath(param: string) {
   const m = param.match(/^(team|friend|event|proposal)_([\w-]+)$/)
   return m ? '#' + (m[1] === 'team' ? 'invite' : m[1]) + '/' + m[2] : ''
 }
-export type User = { id: number; display_name: string }
+export type User = { id: number; display_name: string; photo_url?: string | null }
 export type Team = {
   id: number
   name: string

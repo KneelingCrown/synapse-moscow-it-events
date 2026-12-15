@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useState } from 'react'
 import { Panel } from './Panel'
 import { ask } from './ask'
@@ -146,7 +147,7 @@ export function CollectionView({ id }: { id: number }) {
   const path = 'collections/' + id + '/'
   return (
     <div className="space">
-      <a href="#favorites">← Избранное</a>
+      <a href="#favorites"><Icon name="back" /> Избранное</a>
       {!list.data ? (
         <Wait state={list} />
       ) : !c ? (
@@ -217,7 +218,7 @@ export function CollectionView({ id }: { id: number }) {
             <div className="empty-state">
               <strong>Здесь пока нет событий</strong>
               <p>Откройте событие и нажмите «В коллекцию».</p>
-              <a href="#catalog">К событиям →</a>
+              <a href="#catalog">К событиям <Icon name="next" /></a>
             </div>
           )}
         </>

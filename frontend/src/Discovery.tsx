@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { Panel } from './Panel'
 import { LocationPicker } from './LocationPicker'
 import styles from './App.module.css'
@@ -253,7 +254,7 @@ function Editor({
     set(changeFilter(query.toString(), key, value, multi))
   return (
     <div className="space">
-      <button onClick={close}>← К радару</button>
+      <button onClick={close}><Icon name="back" /> К радару</button>
       <h1>{query.has('edit') ? 'Изменить радар' : 'Новый радар'}</h1>
       <small>Можно подписаться, даже если подходящих событий пока нет.</small>
       <label>
@@ -464,7 +465,7 @@ export function Match({ id }: { id: number }) {
     <Panel
       title="SYNAPSE Match"
       triggerClass="match-trigger"
-      label={'SYNAPSE Match' + (v.score !== null ? ' · ' + v.score + '%' : '') + ' →'}
+      label={'SYNAPSE Match' + (v.score !== null ? ' · ' + v.score + '%' : '')}
     >
       {v.score !== null && <Meter value={v.score} label="Совпадение предпочтений" />}
       {[v.matched, v.missing, v.unknown].map(

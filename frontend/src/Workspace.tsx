@@ -1,3 +1,4 @@
+import { catalogPath } from './Icon'
 import { CollectionView } from './Collections'
 import { Radar } from './Discovery'
 import { Teams, TeamView, Invite, Vote } from './Teams'
@@ -38,7 +39,7 @@ export function Navigation({
   offline: boolean
 }) {
   const paths = [
-    'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
+    catalogPath,
     'M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5z',
     'M2 20a7 6 0 0 1 14 0M9 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8M16 5a3.5 3.5 0 0 1 0 7M18 15q4 1 4 5',
     'M4 5h16v16H4zm4-2v4m8-4v4M4 10h16m-11 5 2 2 4-4',

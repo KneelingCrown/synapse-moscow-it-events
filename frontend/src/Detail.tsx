@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { Loading } from './Shared'
 import { stateOf } from './lifecycle'
 import { useSwipe, feedback } from './motion.ts'
@@ -56,7 +57,7 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
   return (
     <div className="event-page" {...swipe}>
       <button onClick={back} className={styles.back}>
-        ← Назад к списку
+        <Icon name="back" /> Назад к списку
       </button>
       {!e ? (
         failure ? (
@@ -87,6 +88,10 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
           {e.organizer && <p>{e.organizer}</p>}
           <div className={styles.facts}>
             <b>{date(e.starts_at)} МСК</b>
+            {e.plans_count != null && <div>В планах у пользователей · {e.plans_count}</div>}
+            {e.expected_attendance != null && (
+              <div>Ожидается участников · {e.expected_attendance.toLocaleString('ru-RU')}</div>
+            )}
             {e.ends_at && <div>До {date(e.ends_at)}</div>}
             <div>
               {[e.venue, e.metro && 'м. ' + e.metro].filter(Boolean).join(' · ') ||
@@ -94,7 +99,7 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
             </div>
             {safe(e.online_url) && (
               <a href={e.online_url!} target="_blank" rel="noreferrer">
-                Онлайн-площадка ↗
+                Онлайн-площадка <Icon name="external" />
               </a>
             )}
             <div>
@@ -111,7 +116,7 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
             {!closed &&
               (link ? (
                 <a className={styles.primary} href={link} target="_blank" rel="noreferrer">
-                  {e.registration === 'open' ? 'К организатору' : 'Уточнить у организатора'} ↗
+                  {e.registration === 'open' ? 'К организатору' : 'Уточнить у организатора'} <Icon name="external" />
                 </a>
               ) : (
                 <span>Ссылка для регистрации недоступна</span>
@@ -158,7 +163,7 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
             <p key={i}>
               {safe(s.url) ? (
                 <a href={s.url} target="_blank" rel="noreferrer">
-                  {s.name} ↗
+                  {s.name} <Icon name="external" />
                 </a>
               ) : (
                 s.name

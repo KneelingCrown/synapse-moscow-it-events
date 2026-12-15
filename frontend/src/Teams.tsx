@@ -1,3 +1,5 @@
+import { InviteFriends, ProfileButton, InvitationList, type Invitation } from './Social'
+import { Icon } from './Icon'
 import { Panel } from './Panel'
 import { ask } from './ask'
 import { EventCard } from './EventCard'
@@ -64,6 +66,7 @@ function teamName(team: Team) {
 
 export function Teams({ eventId }: { eventId?: number }) {
   const teams = useList<Team>('teams/')
+  const inbox = useList<Invitation>(eventId ? '' : 'team-invitations/', 12000)
   const a = useAction()
   const [code, setCode] = useState('')
   function enter(id: number) {
@@ -72,13 +75,15 @@ export function Teams({ eventId }: { eventId?: number }) {
   return (
     <div className="space">
       <h1>{eventId ? 'Предложить команде' : 'Команды'}</h1>
-      {eventId && <a href={'#event/' + eventId}>← Вернуться к событию</a>}
+      {eventId && <a href={'#event/' + eventId}><Icon name="back" /> Вернуться к событию</a>}
+      {inbox.error && <Wait state={inbox} />}
+      {inbox.data && <InvitationList items={inbox.data} refresh={inbox.refresh} />}
       {!teams.data ? (
         <Wait state={teams} />
       ) : teams.data.length ? (
         teams.data.map((t) => (
           <button className="item" key={t.id} onClick={() => enter(t.id)}>
-            <strong>{teamName(t)} →</strong>
+            <strong>{teamName(t)} <Icon name="next" /></strong>
             {t.description && <span>{t.description}</span>}
             <small>
               {roles[t.my_role]} · Участников: {t.member_count}
@@ -86,7 +91,7 @@ export function Teams({ eventId }: { eventId?: number }) {
           </button>
         ))
       ) : (
-        <p>Создайте команду или откройте приглашение.</p>
+        !inbox.data?.length && <p>Создайте команду или откройте приглашение.</p>
       )}
       <div className="switches">
         <Panel title="Создать команду">
@@ -151,7 +156,7 @@ export function Invite({ token }: { token: string }) {
   const a = useAction()
   return (
     <div className="space">
-      <a href="#teams">← Команды</a>
+      <a href="#teams"><Icon name="back" /> Команды</a>
       <h1>Приглашение</h1>
       {preview ? (
         <div className="sheet">
@@ -184,11 +189,13 @@ export function Invite({ token }: { token: string }) {
     </div>
   )
 }
-function InviteTools({ id }: { id: number }) {
+function InviteTools({ id, members }: { id: number; members: User[] }) {
+  const [open, setOpen] = useState(false)
   const [links, set] = useState<LinkInfo[]>([])
   const a = useAction()
   return (
-    <Panel title="Пригласить участников">
+    <Panel title="Пригласить участников" onOpen={() => setOpen(true)} onClose={() => setOpen(false)}>
+      {open && <InviteFriends team={id} members={members} />}
       <p>Одна ссылка действует для одного участника.</p>
       <button
         className="solid"
@@ -237,13 +244,13 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
   if (!t)
     return (
       <div className="space">
-        <a href="#teams">← Команды</a>
+        <a href="#teams"><Icon name="back" /> Команды</a>
         <Wait state={team} />
       </div>
     )
   return (
     <div className="space">
-      <a href="#teams">← Команды</a>
+      <a href="#teams"><Icon name="back" /> Команды</a>
       <div className="panel-title">
         <h1>{teamName(t)}</h1>
         {t.my_role === 'owner' && (
@@ -309,7 +316,7 @@ export function TeamView({ id, eventId }: { id: number; eventId?: number }) {
         {roles[t.my_role]} · Участников: {t.member_count}
       </small>
       {t.description && <p>{t.description}</p>}
-      {t.my_role !== 'member' && <InviteTools id={id} />}
+      {t.my_role !== 'member' && <InviteTools id={id} members={t.members} />}
       {eventId && <ProposalForm team={t} eventId={eventId} />}
       <div className="switches section-tabs">
         {['Предложения', 'Участники', 'Планы', 'Подбор'].map((x) => (
@@ -394,17 +401,17 @@ export function Vote({ id }: { id: number }) {
   if (!p)
     return (
       <div className="space">
-        <a href="#teams">← Команды</a>
+        <a href="#teams"><Icon name="back" /> Команды</a>
         <Wait state={poll} />
       </div>
     )
   const own = p.votes.find((v) => v.id === me.data?.id)
   return (
     <div className="space">
-      <a href={'#team/' + p.team_id}>← К команде</a>
+      <a href={'#team/' + p.team_id}><Icon name="back" /> К команде</a>
       <h1>
         <a className="vote-title" href={'#event/' + p.event_id}>
-          {p.event_title} <span aria-hidden="true">→</span>
+          {p.event_title} <Icon name="next" />
         </a>
       </h1>
       {event.data && (
@@ -521,10 +528,11 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
         const ids = m.tags.map((v) => v.id)
         return (
           <div className="sheet" key={m.id}>
-            <strong>
-              {m.display_name}
-              {m.id === me ? ' · Вы' : ''}
-            </strong>
+            {me && m.id !== me ? (
+              <ProfileButton user={m} />
+            ) : (
+              <strong>{m.display_name}{m.id === me ? ' · Вы' : ''}</strong>
+            )}
             <small>{roles[m.role]}</small>
             <div className="switches">
               {m.tags.map((tag) => (
@@ -693,7 +701,7 @@ function Matches({ teamId }: { teamId: number }) {
       {visible.some(({ match }) => match.missing.length && match.score === null) && (
         <div className="sheet">
           Подбор по навыкам ограничен. Добавьте навыки и разрешите учитывать их в командах.
-          <a href="#profile/form">Перейти в профиль →</a>
+          <a href="#profile/form">Перейти в профиль <Icon name="next" /></a>
         </div>
       )}
       {!visible.length && <p>Нет событий для текущего состава команды.</p>}

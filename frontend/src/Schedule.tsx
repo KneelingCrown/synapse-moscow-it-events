@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useState, type ReactNode } from 'react'
 import { useSwipe } from './motion.ts'
 import { moscowDay } from './scheduleTime'
@@ -39,7 +40,7 @@ export function Schedule<T extends Entry>({
       <section aria-label="Календарь" className="sheet schedule">
         <div className="pair">
           <button aria-label="Предыдущий месяц" onClick={() => turn(-1)}>
-            ←
+            <Icon name="back" />
           </button>
           <strong aria-live="polite">
             {current.toLocaleDateString('ru-RU', {
@@ -49,7 +50,7 @@ export function Schedule<T extends Entry>({
             })}
           </strong>
           <button aria-label="Следующий месяц" onClick={() => turn(1)}>
-            →
+            <Icon name="next" />
           </button>
         </div>
         <div className="month" key={month || first} data-direction={direction} {...swipe}>

@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useClock } from './useData'
 import { useEffect, useState, type ReactNode } from 'react'
 import { write } from './api/catalog'
@@ -54,7 +55,7 @@ export function Participation({
         e.registration !== 'closed' &&
         /^https?:\/\//i.test(e.registration_url || '') && (
           <a className="solid" href={e.registration_url!} target="_blank" rel="noreferrer">
-            {e.registration === 'open' ? 'К организатору' : 'Уточнить у организатора'} ↗
+            {e.registration === 'open' ? 'К организатору' : 'Уточнить у организатора'} <Icon name="external" />
           </a>
         )}
       <div className="switches event-actions">
@@ -101,11 +102,11 @@ function Calendar({ event: e }: { event: EventDetail }) {
       {ok ? (
         <>
           <a className="item" href={'/api/v1/' + base + '.ics' + q} download>
-            Скачать .ics ↓
+            Скачать .ics <Icon name="download" />
           </a>
           {google.data ? (
             <a href={google.data.url} target="_blank" rel="noreferrer">
-              Открыть Google Calendar ↗
+              Открыть Google Calendar <Icon name="external" />
             </a>
           ) : (
             <Wait state={google} />

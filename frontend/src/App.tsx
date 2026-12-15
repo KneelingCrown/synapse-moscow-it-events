@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { Loading, LoadingCards } from './Shared'
 import { Panel } from './Panel'
 import { CatalogOptions, useFacets } from './useFacets'
@@ -497,7 +498,12 @@ export default function App() {
                   <Panel
                     title="Фильтры"
                     triggerClass="filter-trigger"
-                    label={'Фильтры' + (activeFilters ? ' · ' + activeFilters : '')}
+                    label={
+                      <>
+                        {'Фильтры' + (activeFilters ? ' · ' + activeFilters : '')}
+                        <Icon name="filter" />
+                      </>
+                    }
                     onOpen={() => expand(true)}
                   >
                     <div className="filter-scroll">
@@ -576,6 +582,7 @@ export default function App() {
                       key={e.id}
                       action={fav ? attendance.button(e) : null}
                       event={e}
+                      sort={fav ? null : query.get('sort')}
                       now={now}
                       onOpen={(ev) => {
                         if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return

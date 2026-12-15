@@ -1,3 +1,5 @@
+import { InvitationList, ProfileButton, type Invitation } from './Social'
+import { Icon } from './Icon'
 import { interests, goals, levels, subscriptions, variants } from './options'
 import { Panel } from './Panel'
 import { ChoiceGroup } from './ChoiceGroup'
@@ -42,6 +44,7 @@ type Preferences = {
 type Me = User & {
   notify: boolean
   bot_can_message: boolean
+  share_activity?: boolean
   share_skills: boolean
   skills: string[]
   preferences: Preferences
@@ -92,6 +95,7 @@ const sections: Record<string, string> = {
 export function Profile() {
   const facets = useContext(CatalogOptions)
   const me = useData<Me>('me/')
+  const inbox = useList<Invitation>('team-invitations/', 12000)
   const [mode, set] = useState(sections[location.hash.split('/')[1]] || 'Анкета')
   const requestDetails = facets.requestDetails
   useEffect(() => {
@@ -102,7 +106,7 @@ export function Profile() {
   if (!me.data)
     return (
       <div className="space">
-        <a href="#catalog">← События</a>
+        <a href="#catalog"><Icon name="back" /> События</a>
         <Wait state={me} />
       </div>
     )
@@ -110,7 +114,7 @@ export function Profile() {
   const pref = profile.preferences || {}
   return (
     <div className="space">
-      <a href="#catalog">← К событиям</a>
+      <a href="#catalog"><Icon name="back" /> К событиям</a>
       <h1>{profile.display_name}</h1>
       <div className="switches section-tabs">
         {Object.entries(sections).map(([key, m]) => (
@@ -124,6 +128,7 @@ export function Profile() {
             }}
           >
             {m}
+            {key === 'notices' && !!inbox.data?.length && <span> · {inbox.data.length}</span>}
           </button>
         ))}
       </div>
@@ -157,6 +162,7 @@ export function Profile() {
                 preferences: prefs,
                 skills: form.getAll('skills'),
                 share_skills: form.has('share'),
+                share_activity: profile.share_activity === undefined ? undefined : form.has('activity'),
               })
               me.refresh()
               say('Предпочтения сохранены')
@@ -214,6 +220,15 @@ export function Profile() {
           <h2>Навыки</h2>
 
           <SkillFields profile={profile} />
+          {profile.share_activity !== undefined && (
+            <>
+              <h2>Видимость профиля</h2>
+              <label className="skill-consent">
+                <input type="checkbox" name="activity" defaultChecked={profile.share_activity} />
+                Показывать друзьям интересы, навыки, число посещений и пять последних событий
+              </label>
+            </>
+          )}
           <p role="status">{note}</p>
           <button disabled={a.busy} className="solid">
             Сохранить анкету
@@ -257,7 +272,12 @@ export function Profile() {
               ? 'Бот может писать вам.'
               : 'Доставка в Telegram не подтверждена. Откройте бота и нажмите «Старт».'}
           </small>
-          <Notifications />
+          {inbox.data ? (
+            <InvitationList items={inbox.data} refresh={inbox.refresh} />
+          ) : (
+            <Wait state={inbox} />
+          )}
+          <Notifications hasInvites={!!inbox.data?.length || !inbox.data} />
         </>
       )}
       {mode === 'Друзья' && <Friends me={profile.id} />}
@@ -355,7 +375,7 @@ function Friends({ me }: { me: number }) {
           <h3>Мои друзья · {friends.data.length}</h3>
           {friends.data.map((r) => (
             <div className="person-row" key={r.id}>
-              <Person user={r.user} />
+              <ProfileButton user={r.user} />
               <Panel
                 title={r.user.display_name}
                 label="•••"
@@ -426,7 +446,7 @@ export function Friend({ token }: { token: string }) {
   const a = useAction()
   return (
     <div className="space">
-      <a href="#profile/friends">← Друзья</a>
+      <a href="#profile/friends"><Icon name="back" /> Друзья</a>
       <h1>Приглашение в друзья</h1>
       {!other ? (
         <button
@@ -481,8 +501,8 @@ export function Plans() {
         <>
           {' '}
           <Schedule now={now} items={[]} render={() => null} />
-          <a className="item" href="#catalog">
-            Добавьте событие из каталога →
+          <a className="item catalog-link" href="#catalog">
+            <Icon name="catalog" /> Добавьте событие из каталога
           </a>
         </>
       ) : (
@@ -548,7 +568,7 @@ export function Plans() {
     </div>
   )
 }
-function Notifications() {
+function Notifications({ hasInvites }: { hasInvites: boolean }) {
   const notices = useList<{ id: number; message: string; event_id: number; proposal_id: number }>(
     'notifications/',
   )
@@ -566,7 +586,7 @@ function Notifications() {
           </a>
         ))
       ) : (
-        <p>Уведомлений пока нет.</p>
+        !hasInvites && <p>Уведомлений пока нет.</p>
       )}
     </>
   )

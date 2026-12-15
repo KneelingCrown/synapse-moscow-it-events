@@ -1,17 +1,7 @@
+import { skillLabels as labels } from './skillLabels'
+
 export type SkillProfile = { skills: string[]; share_skills: boolean }
 
-const labels: Record<string, string> = {
-  backend: 'Backend',
-  frontend: 'Frontend',
-  'ui/ux': 'UI/UX',
-  ml: 'ML',
-  data: 'Data',
-  qa: 'QA',
-  devops: 'DevOps',
-  security: 'Security',
-  mobile: 'Mobile',
-  product: 'Product',
-}
 export function SkillFields({ profile }: { profile: SkillProfile }) {
   const groups: [string, string[]][] = [
     ['Разработка', ['frontend', 'backend', 'mobile']],

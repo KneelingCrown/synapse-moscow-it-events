@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { Collections } from './Collections'
 import { useState } from 'react'
 import { write } from './api/catalog'
@@ -117,7 +118,7 @@ export function EventTools({
           <strong>Изменения</strong>
           {Object.keys(c.new).map((k) => (
             <p key={k}>
-              {fields[k] || k} · {value(k, c.old[k])} → {value(k, c.new[k])}
+              {fields[k] || k} · {value(k, c.old[k])} <Icon name="next" /> {value(k, c.new[k])}
             </p>
           ))}
         </div>

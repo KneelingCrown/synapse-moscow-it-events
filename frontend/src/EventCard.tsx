@@ -22,10 +22,12 @@ function bookmark(active: boolean) {
 
 export function EventCard({
   action,
+  sort,
   event,
   onOpen,
   now,
 }: {
+  sort?: string | null
   action?: React.ReactNode
   event: EventSummary
   onOpen?: MouseEventHandler<HTMLAnchorElement>
@@ -44,6 +46,16 @@ export function EventCard({
           <div className={styles.muted}>
             {e.organizer} · {format(e.format)}
           </div>
+          {sort === 'popularity' && e.plans_count != null && (
+            <div className={styles.muted}>В планах у пользователей · {e.plans_count}</div>
+          )}
+          {sort === 'scale' && (
+            <div className={styles.muted}>
+              {e.expected_attendance == null
+                ? 'Масштаб не указан'
+                : 'Ожидается участников · ' + e.expected_attendance.toLocaleString('ru-RU')}
+            </div>
+          )}
           <div className={styles.bottom}>
             {status
               ? status

@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { Panel } from './Panel'
 import { useState, useCallback, useEffect } from 'react'
 import { write } from './api/catalog'
@@ -93,7 +94,7 @@ function Calendar({ events, now }: { events: Event[]; now: number }) {
             select('')
           }}
         >
-          ‹
+          <Icon name="back" />
         </button>
         <small>
           {dateLabel(days[0]).replace(' г.', '')} — {dateLabel(days[90]).replace(' г.', '')}
@@ -106,7 +107,7 @@ function Calendar({ events, now }: { events: Event[]; now: number }) {
             select('')
           }}
         >
-          ›
+          <Icon name="next" />
         </button>
       </div>
       <div className="heat">
@@ -262,7 +263,7 @@ export function Activity({ person }: { person: number }) {
               ? 'Здесь появятся события, на которые вы уже ответили.'
               : 'После завершения события из личных или согласованных командных планов здесь можно отметить посещение.'}
           </p>
-          {!showHistory && <a href="#plans">Мои планы →</a>}
+          {!showHistory && <a href="#plans">Мои планы <Icon name="next" /></a>}
         </div>
       )}
       {visible.map(({ event: e, teams, personal }) => (
