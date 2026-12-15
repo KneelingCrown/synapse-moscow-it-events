@@ -11,6 +11,7 @@ export interface EventSummary {
   type: string
   format: string | null
   price: number | null
+  price_label?: string | null
   tags: string[]
   registration: string
   is_favorite: boolean
@@ -24,6 +25,7 @@ export interface EventSummary {
 }
 
 export interface EventDetail extends EventSummary {
+  price_details?: string | null
   description?: string
   goals?: string[]
   levels?: string[]

@@ -82,12 +82,13 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
         <>
           <Cover event={e} />
           <p className={styles.eyebrow}>
-            {kind(e.type)} · {format(e.format)} · {formatPrice(e.price)}
+            {kind(e.type)} · {format(e.format)} · {formatPrice(e.price, e.price_label)}
           </p>
           <h1>{e.title}</h1>
           {e.organizer && <p>{e.organizer}</p>}
           <div className={styles.facts}>
             <b>{date(e.starts_at)} МСК</b>
+            {e.price_details && <div>{e.price_details}</div>}
             {e.plans_count != null && <div>В планах у пользователей · {e.plans_count}</div>}
             {e.expected_attendance != null && (
               <div>Ожидается участников · {e.expected_attendance.toLocaleString('ru-RU')}</div>

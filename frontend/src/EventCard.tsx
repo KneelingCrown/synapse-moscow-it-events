@@ -64,7 +64,7 @@ export function EventCard({
                 : e.registration_deadline
                   ? 'Регистрация до ' + date(e.registration_deadline)
                   : kind(e.type)}
-            <b>{formatPrice(e.price)}</b>
+            <b>{formatPrice(e.price, e.price_label)}</b>
           </div>
         </div>
       </a>

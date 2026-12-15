@@ -416,7 +416,7 @@ export function Vote({ id }: { id: number }) {
       </h1>
       {event.data && (
         <small>
-          {date(event.data.starts_at)} МСК · {formatPrice(event.data.price)}
+          {date(event.data.starts_at)} МСК · {formatPrice(event.data.price, event.data.price_label)}
         </small>
       )}
       <div className="sheet">

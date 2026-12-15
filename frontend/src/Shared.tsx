@@ -69,7 +69,7 @@ export function EventLink({ event: e, showEnd }: { event: EventSummary; showEnd?
     <a className="item" href={'#event/' + e.id}>
       <strong>{e.title}</strong>
       <small>
-        {date(e.starts_at)}{showEnd && endLabel(e.starts_at, e.ends_at)} · {formatPrice(e.price)}
+        {date(e.starts_at)}{showEnd && endLabel(e.starts_at, e.ends_at)} · {formatPrice(e.price, e.price_label)}
       </small>
     </a>
   )
