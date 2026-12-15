@@ -3,13 +3,44 @@ import type { EventSummary } from './api/events'
 import { endLabel } from './scheduleTime'
 import { date } from './presentation'
 import { formatPrice } from './price'
-export function Wait({ state }: { state: { error?: string; refresh: () => void } }) {
+
+export function Loading({ label = 'Загрузка…' }: { label?: string }) {
+  return (
+    <span className="loading-signal" role="status">
+      <span className="loading-label">{label}</span>
+      <i />
+      <i />
+      <i />
+    </span>
+  )
+}
+
+export function LoadingCards() {
+  return (
+    <div className="loading-cards" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </div>
+  )
+}
+
+export function Wait({
+  state,
+  cards = false,
+}: {
+  state: { error?: string; refresh: () => void }
+  cards?: boolean
+}) {
   return state.error ? (
     <div role="alert">
       {state.error} <button onClick={state.refresh}>Повторить</button>
     </div>
   ) : (
-    <p role="status">Загрузка…</p>
+    <>
+      <Loading />
+      {cards && <LoadingCards />}
+    </>
   )
 }
 export function Copy({ url }: { url: string }) {

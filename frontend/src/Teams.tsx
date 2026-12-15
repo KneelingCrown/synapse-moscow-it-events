@@ -686,7 +686,7 @@ function Matches({ teamId }: { teamId: number }) {
     event: EventSummary
     match: { score: number | null; covered: string[]; missing: string[]; size_known: boolean }
   }>('teams/' + teamId + '/matches/')
-  if (!data.data) return <Wait state={data} />
+  if (!data.data) return <Wait cards state={data} />
   const visible = data.data.filter(({ event }) => !stateOf(event, now))
   return (
     <>

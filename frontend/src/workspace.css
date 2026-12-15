@@ -343,6 +343,27 @@ main button:enabled:hover:not(.danger) {
   background: linear-gradient(90deg, var(--sub), var(--a));
   transform-origin: left;
 }
+.loading-signal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  position: relative;
+}
+.loading-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.loading-signal i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--a);
+}
 .loading-cards i {
   display: block;
   height: 122px;
@@ -434,6 +455,26 @@ main button:enabled:hover:not(.danger) {
       translate: var(--slide, 18px) 0;
     }
   }
+  .loading-signal i {
+    animation: signal-pulse 1.15s ease-in-out infinite;
+  }
+  .loading-signal i:nth-last-child(2) {
+    animation-delay: 130ms;
+  }
+  .loading-signal i:last-child {
+    animation-delay: 260ms;
+  }
+  @keyframes signal-pulse {
+    0%, 60%, 100% {
+      opacity: 0.4;
+      transform: scale(0.8);
+    }
+    30% {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+  }
+  .loading-signal,
   .loading-cards {
     animation: wait-for-data 150ms steps(1, end) both;
   }

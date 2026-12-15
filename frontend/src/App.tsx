@@ -1,3 +1,4 @@
+import { Loading, LoadingCards } from './Shared'
 import { Panel } from './Panel'
 import { CatalogOptions, useFacets } from './useFacets'
 import { useAttendance } from './useAttendance'
@@ -466,7 +467,7 @@ export default function App() {
                 {notice}
               </div>
             )}
-            {!ready && !err && <p role="status">Подключение…</p>}
+            {!ready && !err && <Loading label="Подключение…" />}
             {!offline && ready && route && <Workspace key={route} route={route} />}
             <div hidden={!!id || !ready || (!!route && !offline)}>
               <h1>{fav ? 'Избранное' : 'События Москвы'}</h1>
@@ -537,13 +538,13 @@ export default function App() {
               ) : (
                 <>
                   <div className={styles.tools}>
-                    <span role="status">
-                      {page
-                        ? (fav ? 'Все сохранённые · ' : 'Найдено · ') + page.count
-                        : err
-                          ? ''
-                          : 'Загрузка…'}
-                    </span>
+                    {!page && !err ? (
+                      <Loading />
+                    ) : (
+                      <span role="status">
+                        {page && (fav ? 'Все сохранённые · ' : 'Найдено · ') + page.count}
+                      </span>
+                    )}
                     {!fav && (
                       <select
                         aria-label="Сортировка"
@@ -562,13 +563,7 @@ export default function App() {
                       </select>
                     )}
                   </div>
-                  {!page && !err && ready && (
-                    <div className="loading-cards" aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                  )}
+                  {!page && !err && ready && <LoadingCards />}
                   {page && !listing.length && (
                     <div className={styles.facts}>
                       {fav

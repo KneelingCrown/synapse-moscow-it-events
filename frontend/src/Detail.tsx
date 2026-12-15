@@ -1,3 +1,4 @@
+import { Loading } from './Shared'
 import { stateOf } from './lifecycle'
 import { useSwipe, feedback } from './motion.ts'
 import { useClock } from './useData'
@@ -73,7 +74,7 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
         ) : (
           <>
             {preview && <Cover event={preview} />}
-            <p role="status">Открываем событие…</p>
+            <Loading label="Открываем событие…" />
           </>
         )
       ) : (

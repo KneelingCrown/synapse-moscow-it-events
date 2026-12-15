@@ -416,7 +416,7 @@ export function Feed({ query }: { query: string }) {
     return () => ctrl.abort()
   }, [query, day, revision])
   if (data.query !== query || !data.data)
-    return <Wait state={{ ...data, refresh: () => retry((x) => x + 1) }} />
+    return <Wait cards state={{ ...data, refresh: () => retry((x) => x + 1) }} />
   const visible = data.data
     .map((s) => ({ ...s, results: s.results.filter((e) => !stateOf(e, now)) }))
     .filter((s) => s.results.length)
