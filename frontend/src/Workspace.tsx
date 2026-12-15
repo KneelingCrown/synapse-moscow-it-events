@@ -1,3 +1,4 @@
+import { PersonView } from './People'
 import { CollectionView } from './Collections'
 import { Radar } from './Discovery'
 import { Teams, TeamView, Invite, Vote } from './Teams'
@@ -20,6 +21,8 @@ export function Workspace({ route }: { route: string }) {
       return <Invite token={key} />
     case 'profile':
       return <Profile />
+    case 'person':
+      return <PersonView id={Number(key)} team={Number(event)} />
     case 'friend':
       return <Friend token={key} />
     case 'plans':

@@ -1,3 +1,4 @@
+import { Invitations } from './People'
 import { Panel } from './Panel'
 import { ask } from './ask'
 import { EventCard } from './EventCard'
@@ -73,6 +74,7 @@ export function Teams({ eventId }: { eventId?: number }) {
     <div className="space">
       <h1>{eventId ? 'Предложить команде' : 'Команды'}</h1>
       {eventId && <a href={'#event/' + eventId}>← Вернуться к событию</a>}
+      {!eventId && <Invitations />}
       {!teams.data ? (
         <Wait state={teams} />
       ) : teams.data.length ? (
@@ -521,10 +523,11 @@ function Members({ team: t, me, refresh }: { team: FullTeam; me?: number; refres
         const ids = m.tags.map((v) => v.id)
         return (
           <div className="sheet" key={m.id}>
-            <strong>
-              {m.display_name}
-              {m.id === me ? ' · Вы' : ''}
-            </strong>
+            {m.id === me ? (
+              <strong>{m.display_name} · Вы</strong>
+            ) : (
+              <a href={'#person/' + m.id + '/' + t.id}><strong>{m.display_name} →</strong></a>
+            )}
             <small>{roles[m.role]}</small>
             <div className="switches">
               {m.tags.map((tag) => (

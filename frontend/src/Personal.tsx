@@ -355,7 +355,10 @@ function Friends({ me }: { me: number }) {
           <h3>Мои друзья · {friends.data.length}</h3>
           {friends.data.map((r) => (
             <div className="person-row" key={r.id}>
-              <Person user={r.user} />
+              <a className="person" href={'#person/' + r.user.id}>
+                <Person user={r.user} />
+                <span aria-hidden="true">→</span>
+              </a>
               <Panel
                 title={r.user.display_name}
                 label="•••"
