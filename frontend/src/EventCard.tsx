@@ -1,10 +1,11 @@
-import { useContext, type MouseEventHandler } from 'react'
+import { useContext } from 'react'
 import type { EventSummary } from './api/events'
 import { date, format, kind } from './presentation'
 import { formatPrice } from './price'
 import { Cover } from './Cover'
 import styles from './App.module.css'
 import { stateOf } from './lifecycle'
+import { OpenEvent } from './openEvent'
 import { Favorites } from './favorites'
 function bookmark(active: boolean) {
   return (
@@ -24,21 +25,20 @@ export function EventCard({
   action,
   sort,
   event,
-  onOpen,
   now,
 }: {
   sort?: string | null
   action?: React.ReactNode
   event: EventSummary
-  onOpen?: MouseEventHandler<HTMLAnchorElement>
   now: number
 }) {
   const { busy, change, flags } = useContext(Favorites)!
   const e = { ...event, is_favorite: flags[event.id] ?? event.is_favorite }
   const status = stateOf(e, now)
+  const open = useContext(OpenEvent)
   return (
     <article data-state={status} className={e.is_large === true ? styles.hero : styles.row}>
-      <a href={'#event/' + e.id} onClick={onOpen}>
+      <a href={'#event/' + e.id} onClick={(ev) => open(ev, e)}>
         <Cover event={e} compact={e.is_large !== true} />
         <div className={styles.copy}>
           <div className={styles.line}>{date(e.starts_at)} МСК</div>

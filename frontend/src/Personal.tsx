@@ -23,7 +23,7 @@ import {
   type LinkInfo,
 } from './useData'
 import { Wait, Copy, EventLink, ErrorLine } from './Shared'
-import { Participation } from './Participation'
+import { Participation, ScheduledReminders } from './Participation'
 import { overlap } from './scheduleTime'
 import { Schedule } from './Schedule'
 import { Activity, ClearPast } from './Activity'
@@ -113,9 +113,11 @@ export function Profile() {
   const profile = me.data
   const pref = profile.preferences || {}
   return (
-    <div className="space">
-      <a href="#catalog"><Icon name="back" /> К событиям</a>
-      <h1>{profile.display_name}</h1>
+    <div className="space profile-page">
+      <div className="profile-heading">
+        <a href="#catalog"><Icon name="back" /> К событиям</a>
+        <h1>{profile.display_name}</h1>
+      </div>
       <div className="switches section-tabs">
         {Object.entries(sections).map(([key, m]) => (
           <button
@@ -249,8 +251,12 @@ export function Profile() {
         </form>
       )}
       {mode === 'Уведомления' && (
-        <>
+        <div className="stack notice-center">
           <button
+            className="telegram-toggle"
+            role="switch"
+            aria-checked={profile.notify}
+            disabled={a.busy}
             onClick={() =>
               a.run(async () => {
                 const tg = telegram()
@@ -265,20 +271,21 @@ export function Profile() {
               })
             }
           >
-            {profile.notify ? 'Выключить уведомления' : 'Включить уведомления'}
+            Уведомления в Telegram
+            <span aria-hidden="true" />
           </button>
-          <small>
-            {profile.bot_can_message
-              ? 'Бот может писать вам.'
-              : 'Доставка в Telegram не подтверждена. Откройте бота и нажмите «Старт».'}
-          </small>
+          {!profile.bot_can_message && (
+            <small>Для доставки в Telegram откройте бота и нажмите «Старт».</small>
+          )}
+          <ScheduledReminders />
+          <h2>Входящие</h2>
           {inbox.data ? (
             <InvitationList items={inbox.data} refresh={inbox.refresh} />
           ) : (
             <Wait state={inbox} />
           )}
           <Notifications hasInvites={!!inbox.data?.length || !inbox.data} />
-        </>
+        </div>
       )}
       {mode === 'Друзья' && <Friends me={profile.id} />}
       {mode === 'Активность' && <Activity person={profile.id} />}
@@ -586,7 +593,7 @@ function Notifications({ hasInvites }: { hasInvites: boolean }) {
           </a>
         ))
       ) : (
-        !hasInvites && <p>Уведомлений пока нет.</p>
+        !hasInvites && <small>Здесь появятся приглашения в команды, совпадения радара и обновления событий.</small>
       )}
     </>
   )

@@ -19,7 +19,7 @@ export function Cover({ event: e, compact = false }: { event: EventDetail; compa
   if (compact)
     return (
       <div className={'event-cover ' + styles.day} aria-hidden="true">
-        {(
+        <b className="cover-label">{(
           {
             Backend: 'BE',
             Frontend: 'FE',
@@ -31,7 +31,7 @@ export function Cover({ event: e, compact = false }: { event: EventDetail; compa
           } as Record<string, string>
         )[e.tags[0]] ||
           e.tags[0]?.slice(0, 4) ||
-          'IT'}
+          'IT'}</b>
       </div>
     )
   return (
@@ -49,7 +49,7 @@ export function Cover({ event: e, compact = false }: { event: EventDetail; compa
           />
         ))}
       </svg>
-      <b>{e.tags[0] || 'IT'}</b>
+      <b className="cover-label">{e.tags[0] || 'IT'}</b>
     </div>
   )
 }

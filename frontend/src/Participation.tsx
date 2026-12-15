@@ -1,21 +1,14 @@
 import { Icon } from './Icon'
-import { useClock } from './useData'
-import { useEffect, useState, type ReactNode } from 'react'
+import { canRemindDeadline, upcomingReminders, validReminderTime, type Reminder } from './reminders'
+import { ask } from './ask'
+import { CatalogOptions } from './useFacets'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { write } from './api/catalog'
 import type { EventDetail } from './api/events'
 import { date } from './presentation'
-import { useAction, useData, useList } from './useData'
+import { useAction, useClock, useData, useList } from './useData'
 import { Wait, ErrorLine } from './Shared'
 
-export type Reminder = {
-  id: number
-  event_id: number
-  preset: string
-  kind: string
-  state: string
-  scheduled_at: string
-  needs_review: boolean
-}
 const presets: Record<string, string> = {
   week: 'За неделю',
   day: 'За сутки',
@@ -23,16 +16,6 @@ const presets: Record<string, string> = {
   '3h': 'За 3 часа',
   '1h': 'За час',
   custom: 'Выбрать время',
-}
-function valid(key: string, target: string, now: number) {
-  const at = Date.parse(target)
-  const hours: Record<string, number> = { week: 168, day: 24, '3h': 3, '1h': 1 }
-  if (key === 'custom') return at > now
-  const ms =
-    key === 'morning'
-      ? Date.parse(target.slice(0, 10) + 'T09:00:00+03:00')
-      : at - hours[key] * 3600000
-  return ms > now && ms < at
 }
 export function Participation({
   id,
@@ -121,86 +104,138 @@ function Calendar({ event: e }: { event: EventDetail }) {
 }
 function Reminders({ event: e }: { event: EventDetail }) {
   const tasks = useList<Reminder>('reminders/')
+  const [editing, setEditing] = useState<number>()
+  const [adding, setAdding] = useState(false)
   const refresh = tasks.refresh
   useEffect(() => {
     window.addEventListener('reminders-changed', refresh)
     return () => window.removeEventListener('reminders-changed', refresh)
   }, [refresh])
-  const [kind, setKind] = useState('event')
-  const [edit, change] = useState(0)
-  const target = kind === 'deadline' ? e.registration_deadline || '' : e.starts_at
-  const [preset, pick] = useState('1h')
-  const [custom, input] = useState('')
-  const a = useAction()
-  const [note, say] = useState('')
-  const now = useClock()
-  const possible =
-    (kind !== 'deadline' || (e.is_favorite && e.registration !== 'closed')) &&
-    valid(preset, target, now) &&
-    (preset !== 'custom' ||
-      (Date.parse(custom + '+03:00') > now && Date.parse(custom + '+03:00') < Date.parse(target)))
   if (!tasks.data) return <Wait state={tasks} />
+  const pending = tasks.data.filter((r) => r.event_id === e.id && r.state === 'pending')
+  const current = pending.find((r) => r.id === editing)
   return (
     <div className="sheet">
       <small>Личные напоминания · МСК</small>
-      {tasks.data
-        .filter((r) => r.event_id === e.id && r.state === 'pending')
-        .map((r) => (
-          <div className="stack" key={r.id}>
-            <b>
-              {r.kind === 'deadline' ? 'Дедлайн' : 'Начало'} · {date(r.scheduled_at)}
-            </b>
-            {r.needs_review && <small>Проверьте время после переноса</small>}
-            <div className="switches">
-              <button
-                onClick={() => {
-                  change(r.id)
-                  pick(r.preset)
-                  setKind(r.kind)
-                  input(r.scheduled_at.slice(0, 16))
-                  say('')
-                }}
-              >
-                Изменить
-              </button>
-              <button
-                onClick={() =>
-                  a.run(async () => {
-                    await write('reminders/' + r.id + '/', 'DELETE')
-                    tasks.refresh()
-                    change(0)
-                    say('Напоминание отменено')
-                  })
-                }
-              >
-                Отменить
-              </button>
-            </div>
+      {pending.map((r) => (
+        <ReminderRow key={r.id} item={r} event={e} refresh={refresh}
+          editing={editing === r.id} onEdit={(id) => {
+            setAdding(false)
+            setEditing(id)
+          }} />
+      ))}
+      {!current && (!pending.length || adding ? (
+        <ReminderForm event={e} refresh={refresh} close={adding ? () => setAdding(false) : undefined} />
+      ) : (
+        <button onClick={() => setAdding(true)}>Добавить ещё одно напоминание</button>
+      ))}
+      <small>
+        Доставка зависит от разрешений бота. <a href="#profile/notices">Настроить уведомления</a>
+      </small>
+    </div>
+  )
+}
+
+export function ScheduledReminders() {
+  const tasks = useList<Reminder>('reminders/', 30000)
+  const [editing, setEditing] = useState<number>()
+  const { events } = useContext(CatalogOptions)
+  const now = useClock()
+  const pending = tasks.data && upcomingReminders(tasks.data, now)
+  return (
+    <section className="stack notice-group">
+      <h2>Запланировано{pending?.length ? ' · ' + pending.length : ''}</h2>
+      {!pending ? (
+        <Wait state={tasks} />
+      ) : pending.length ? (
+        pending.map((item) => (
+          <div className="sheet" key={item.id}>
+            <ReminderRow item={item} event={events.find((e) => e.id === item.event_id)}
+              refresh={tasks.refresh} editing={editing === item.id} onEdit={setEditing} showTitle />
           </div>
-        ))}
+        ))
+      ) : (
+        <small>Будущих напоминаний нет. Их можно добавить в карточке события или в планах.</small>
+      )}
+    </section>
+  )
+}
+
+function ReminderRow({ item, event, refresh, showTitle, editing, onEdit }: {
+  editing: boolean
+  onEdit: (id?: number) => void
+  item: Reminder
+  event?: EventDetail
+  refresh: () => void
+  showTitle?: boolean
+}) {
+  const detail = useData<EventDetail>(event ? '' : 'events/' + item.event_id + '/')
+  const e = event || detail.data
+  const action = useAction()
+  return (
+    <div className="stack reminder-row">
+      {showTitle && (e ? (
+        <a href={'#event/' + item.event_id}><strong>{e.title}</strong></a>
+      ) : <Wait state={detail} />)}
+      <span>
+        {item.kind === 'deadline' ? 'О конце регистрации' : 'О начале события'}
+        <br />
+        {date(item.scheduled_at)} МСК
+      </span>
+      {item.needs_review && <small>Проверьте время после переноса</small>}
+      {editing && e ? (
+        <ReminderForm event={e} item={item} refresh={refresh} close={() => onEdit()} />
+      ) : (
+        <div className="switches">
+          <button disabled={!e || action.busy} onClick={() => onEdit(item.id)}>Изменить</button>
+          <button disabled={action.busy} onClick={async () => {
+            if (await ask('Отменить напоминание?', date(item.scheduled_at) + ' МСК', 'Отменить напоминание'))
+              action.run(async () => {
+                await write('reminders/' + item.id + '/', 'DELETE')
+                refresh()
+              })
+          }}>Отменить</button>
+        </div>
+      )}
+      <ErrorLine message={action.error} />
+    </div>
+  )
+}
+
+function ReminderForm({ event: e, item, refresh, close }: {
+  event: EventDetail
+  item?: Reminder
+  refresh: () => void
+  close?: () => void
+}) {
+  const now = useClock()
+  const canDeadline = canRemindDeadline(e, now)
+  const [selected, setKind] = useState('event')
+  const kind = item?.kind ?? (canDeadline ? selected : 'event')
+  const target = kind === 'deadline' ? e.registration_deadline || '' : e.starts_at
+  const [preset, pick] = useState(item?.preset || '1h')
+  const [custom, input] = useState(item?.scheduled_at.slice(0, 16) || '')
+  const a = useAction()
+  const possible =
+    validReminderTime(preset, target, now) &&
+    (preset !== 'custom' ||
+      (Date.parse(custom + '+03:00') > now && Date.parse(custom + '+03:00') < Date.parse(target)))
+  return (
+    <div className="stack reminder-form">
+      {!item && canDeadline && (
+        <label>
+          Напомнить про
+          <select value={kind} onChange={(ev) => setKind(ev.target.value)}>
+            <option value="event">Начало события</option>
+            <option value="deadline">Конец регистрации</option>
+          </select>
+        </label>
+      )}
       <label>
-        Напомнить про
-        <select value={kind} disabled={!!edit} onChange={(ev) => setKind(ev.target.value)}>
-          <option value="event">Начало</option>
-          {e.registration_deadline && (
-            <option
-              value="deadline"
-              disabled={
-                !e.is_favorite ||
-                e.registration === 'closed' ||
-                Date.parse(e.registration_deadline) <= now
-              }
-            >
-              Дедлайн{!e.is_favorite ? ' · добавьте в избранное' : ''}
-            </option>
-          )}
-        </select>
-      </label>
-      <label>
-        Когда
+        {item || canDeadline ? 'Когда' : 'Когда напомнить о начале'}
         <select value={preset} onChange={(ev) => pick(ev.target.value)}>
           {Object.entries(presets).map(([key, label]) => (
-            <option key={key} value={key} disabled={!valid(key, target, now)}>
+            <option key={key} value={key} disabled={!validReminderTime(key, target, now)}>
               {label}
             </option>
           ))}
@@ -220,30 +255,26 @@ function Reminders({ event: e }: { event: EventDetail }) {
         disabled={!possible || a.busy}
         onClick={() =>
           a.run(async () => {
-            say('')
             const data = {
               preset,
               ...(preset === 'custom' ? { scheduled_at: custom + ':00+03:00' } : {}),
             }
             const r = await write<Reminder>(
-              edit ? 'reminders/' + edit + '/' : 'reminders/',
-              edit ? 'PATCH' : 'POST',
-              edit ? data : { event_id: e.id, kind, ...data },
+              item ? 'reminders/' + item.id + '/' : 'reminders/',
+              item ? 'PATCH' : 'POST',
+              item ? data : { event_id: e.id, kind, ...data },
             )
-            say('Сохранено · ' + date(r.scheduled_at) + ' МСК')
-            change(0)
-            tasks.refresh()
+            const message = 'Сохранено · ' + date(r.scheduled_at) + ' МСК'
+            window.dispatchEvent(new CustomEvent('synapse-notice', { detail: message }))
+            refresh()
+            close?.()
           })
         }
       >
-        {edit ? 'Сохранить изменения' : 'Сохранить напоминание'}
+        {item ? 'Сохранить изменения' : 'Сохранить напоминание'}
       </button>
-      {edit !== 0 && <button onClick={() => change(0)}>Не менять</button>}
-      <p role="status">{note}</p>
+      {close && <button onClick={close}>{item ? 'Не менять' : 'Отмена'}</button>}
       <ErrorLine message={a.error} />
-      <small>
-        Доставка зависит от разрешений бота. <a href="#profile/notices">Настроить уведомления</a>
-      </small>
     </div>
   )
 }

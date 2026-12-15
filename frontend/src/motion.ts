@@ -14,41 +14,62 @@ export function feedback(kind: 'light' | 'success' = 'light') {
 
 let current: ViewTransition | undefined
 
-export function transition(change: () => void, kind: number | 'theme', button?: HTMLElement, top = 0) {
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    change()
-    if (kind !== 'theme') requestAnimationFrame(() => window.scrollTo(0, top))
+function markCover(node: HTMLElement | null, active: boolean) {
+  if (!node) return
+  node.style.viewTransitionName = active ? 'cover' : ''
+  const label = node.querySelector<HTMLElement>('.cover-label')
+  if (label) label.style.viewTransitionName = active ? 'cover-label' : ''
+}
+
+export function transition(change: () => void, kind: number | 'theme', origin?: HTMLElement, top = 0) {
+  const root = document.documentElement
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const cover = () => document.querySelector<HTMLElement>('.event-page > .event-cover') ??
+    origin?.querySelector<HTMLElement>('.event-cover') ?? null
+  const before = kind === 'theme' ? null : cover()
+  if (!document.startViewTransition || reduced) {
+    const rect = !reduced && before?.getBoundingClientRect()
+    flushSync(change)
+    if (kind === 'theme') return
+    window.scrollTo(0, top)
+    const node = cover()
+    if (rect && rect.width && node?.animate) {
+      const end = node.getBoundingClientRect()
+      if (!end.width || !end.height) return
+      const x = rect.left + rect.width / 2 - end.left - end.width / 2
+      const y = rect.top + rect.height / 2 - end.top - end.height / 2
+      node.animate([
+        { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + rect.width / end.width +
+            ',' + rect.height / end.height + ')' },
+        { transform: 'none' },
+      ], { duration: 260, easing: 'cubic-bezier(.2,.75,.25,1)' })
+    }
     return
   }
-  const root = document.documentElement
-  if (button) {
-    const rect = button.getBoundingClientRect()
+  if (kind === 'theme' && origin) {
+    const rect = origin.getBoundingClientRect()
     const x = rect.left + rect.width / 2
     const y = rect.top + rect.height / 2
     root.style.setProperty('--origin', x + 'px ' + y + 'px')
     root.style.setProperty('--radius', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px')
   }
   root.dataset.motion = kind === 'theme' ? 'theme' : 'event'
-  const cover = () => document.querySelector<HTMLElement>('.event-page > .event-cover') ??
-    document.querySelector<HTMLElement>('article a[href="#event/' + kind + '"] > .event-cover')
-  const before = kind === 'theme' ? null : cover()
-  if (before) before.style.viewTransitionName = 'cover'
+  markCover(before, true)
   let after: HTMLElement | null = null
   const animation = document.startViewTransition(() => {
-    if (before) before.style.viewTransitionName = ''
+    markCover(before, false)
     flushSync(change)
     if (kind !== 'theme') {
       window.scrollTo(0, top)
       after = cover()
-      if (after) after.style.viewTransitionName = 'cover'
+      markCover(after, true)
     }
   })
   current = animation
-  // Superseding a transition rejects ready, but its state change still runs.
   animation.ready.catch(() => {})
   animation.finished.then(() => {
-    if (after) after.style.viewTransitionName = ''
     if (current === animation) {
+      markCover(after, false)
       current = undefined
       delete root.dataset.motion
     }

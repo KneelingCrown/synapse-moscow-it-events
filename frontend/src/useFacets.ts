@@ -11,11 +11,12 @@ import { getEvents, getEvent, offline } from './api/client'
 import { facets } from './facets'
 export const CatalogOptions = createContext<
   ReturnType<typeof facets> & {
+    events: EventDetail[]
     partial: boolean
     loading: boolean
     requestDetails: Dispatch<SetStateAction<boolean>>
   }
->({ ...facets([], 0), partial: false, loading: false, requestDetails: () => {} })
+>({ ...facets([], 0), events: [], partial: false, loading: false, requestDetails: () => {} })
 
 // API 0.3.1 exposes goals and levels only on individual events.
 export function useFacets(session: string, now: number, expand: boolean, fallback: boolean) {
@@ -80,6 +81,7 @@ export function useFacets(session: string, now: number, expand: boolean, fallbac
   const available = useMemo(() => facets(rows || [], boundary), [rows, boundary])
   return {
     ...available,
+    events: rows || [],
     partial: complete?.partial || (!source && failed === session && !!session),
     loading: !!session && !offline && expand && !complete && (!!source || failed !== session),
     remember: setCatalog,

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { list, write } from './api/catalog'
 import { useAction } from './useData'
-import type { Reminder } from './Participation'
+import type { Reminder } from './reminders'
 import type { EventDetail } from './api/events'
 import { calendar, documentText } from './exportPlans'
 import { ErrorLine } from './Shared'

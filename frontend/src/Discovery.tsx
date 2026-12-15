@@ -132,22 +132,22 @@ export function FilterFields({
 }) {
   const available = useContext(CatalogOptions)
   function group(
-    key: 'tag' | 'format' | 'level' | 'type' | 'registration' | 'district' | 'metro',
+    key: 'tag' | 'format' | 'level' | 'type' | 'registration' | 'metro',
     title: string,
     label: (v: string) => string = (v) => v,
   ) {
     const selected = query.getAll(key)
-    if (radar && (key === 'metro' || key === 'district'))
+    if (key === 'metro')
       return (
         <LocationPicker
-          field={key}
+          clear={() => update(key, '')}
           title={title}
           live={available[key]}
           selected={selected}
           toggle={(v) => update(key, v, true)}
         />
       )
-    const base = radar && key !== 'metro' && key !== 'district' ? subscriptions[key] : []
+    const base = radar ? subscriptions[key] : []
     const values = variants(base, available[key], selected)
     return (
       <ChoiceGroup
@@ -207,7 +207,11 @@ export function FilterFields({
           {group('registration', 'Регистрация', (v) =>
             v === 'open' ? 'Открыта' : v === 'closed' ? 'Закрыта' : 'Неизвестно',
           )}
-          {group('district', 'Район')}
+          {query.has('district') && (
+            <button type="button" onClick={() => update('district', '')}>
+              Убрать прежний фильтр · {query.getAll('district').join(', ')}
+            </button>
+          )}
           {group('metro', 'Метро')}
           <label>
             Начало от · МСК

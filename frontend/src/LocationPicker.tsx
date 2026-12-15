@@ -1,141 +1,110 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import locations from './moscow.json'
 import { maxChoices } from './facets'
 import { variants } from './options'
+import { Icon } from './Icon'
 
 const norm = (s: string) => s.trim().toLowerCase().replaceAll('ё', 'е').replace(/[- ]+/g, ' ')
+const collator = new Intl.Collator('ru', { numeric: true })
+
 export function LocationPicker({
-  field,
   title,
   live,
   selected,
   toggle,
+  clear,
 }: {
-  field: 'district' | 'metro'
   title: string
   live: string[]
   selected: string[]
   toggle: (value: string) => void
+  clear: () => void
 }) {
   const [text, set] = useState('')
-  const [current, mark] = useState(-1)
   const [open, show] = useState(false)
+  const id = useId()
   const needle = norm(text)
-  const all = variants(live, locations[field], selected)
-  const matches = all
-    .filter((x) => !selected.includes(x) && norm(x).includes(needle))
-    .sort(
-      (a, b) =>
-        Number(norm(b).startsWith(needle)) - Number(norm(a).startsWith(needle)) ||
-        a.localeCompare(b, 'ru'),
-    )
+  const all = open ? variants(live, locations.metro, selected).sort(collator.compare) : []
+  const matches = needle ? all.filter((name) => norm(name).includes(needle)) : all
   const full = selected.length >= maxChoices
-  const id = 'radar-' + field
-  function close() {
-    mark(-1)
-    show(false)
-  }
-  function choose(value: string) {
-    toggle(value)
-    set('')
-    close()
-  }
-  function step(delta: number) {
-    show(true)
-    const index = Math.min(matches.length - 1, Math.max(0, current + delta))
-    mark(index)
-    requestAnimationFrame(() =>
-      document.getElementById(id + '-' + index)?.scrollIntoView({ block: 'nearest' }),
-    )
-  }
   return (
-    <fieldset
-      className="choice-group location-picker"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) close()
-      }}
-    >
+    <fieldset className="choice-group location-picker">
       <legend>
         {title}
-        {!!selected.length && (
-          <small>
-            {selected.length} из {maxChoices}
-          </small>
-        )}
+        <small aria-live="polite">{selected.length} из {maxChoices}</small>
       </legend>
-      {!!selected.length && (
-        <div className="tokens">
-          {selected.map((v) => (
-            <button key={v} type="button" aria-label={'Убрать ' + v} onClick={() => toggle(v)}>
-              {v} ×
-            </button>
-          ))}
-        </div>
-      )}
-      <input
-        id={id}
-        type="search"
-        autoComplete="off"
-        aria-label={title}
-        aria-expanded={open && !full}
-        role="combobox"
-        aria-controls={id + '-list'}
-        aria-autocomplete="list"
-        aria-activedescendant={
-          open && current >= 0 && matches[current] ? id + '-' + current : undefined
-        }
-        placeholder={field === 'metro' ? 'Найти станцию метро или МЦК' : 'Найти район'}
-        value={text}
-        disabled={full}
-        onFocus={() => show(true)}
-        onClick={() => show(true)}
-        onChange={(e) => {
-          set(e.target.value)
-          mark(-1)
-          show(true)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && open) {
-            e.preventDefault()
-            close()
-          }
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault()
-            step(e.key === 'ArrowDown' ? 1 : -1)
-          }
-          if (e.key === 'Enter' && open && matches.length) {
-            e.preventDefault()
-            choose(matches[current] || matches[0])
-          }
-        }}
-      />
-      {full && <small>Чтобы выбрать другой вариант, уберите один из выбранных.</small>}
-      <div
-        role="listbox"
-        aria-label={title}
-        hidden={!open || full}
-        id={id + '-list'}
-        className="place-list"
+      <button
+        className="metro-toggle"
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => show(!open)}
       >
-        {open &&
-          !full &&
-          matches.map((v, index) => (
-            <button
-              type="button"
-              role="option"
-              tabIndex={-1}
-              id={id + '-' + index}
-              aria-selected={current === index}
-              key={v}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose(v)}
-            >
-              {v}
-            </button>
-          ))}
+        {open ? 'Свернуть список' : 'Выбрать станции'}
+        <Icon name="next" />
+      </button>
+      <div id={id} hidden={!open}>
+        {open && (
+          <>
+            <input
+              type="search"
+              autoComplete="off"
+              aria-label="Поиск станции метро или МЦК"
+              placeholder="Найти станцию"
+              value={text}
+              onChange={(e) => set(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  if (text) set('')
+                  else {
+                    show(false)
+                    e.currentTarget.closest('fieldset')?.querySelector('button')?.focus()
+                  }
+                }
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  const first = matches[0]
+                  if (first && !full && !selected.includes(first)) toggle(first)
+                }
+              }}
+            />
+            {full && <small role="status">Лимит достигнут. Снимите выбор с одной из станций.</small>}
+            {matches.length ? (
+              <div key={needle} className="place-list" role="group" aria-label="Станции">
+                {matches.map((v) => {
+                  const on = selected.includes(v)
+                  return (
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      disabled={full && !on}
+                      key={v}
+                      onClick={() => toggle(v)}
+                    >
+                      {v}
+                      {on && <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="m3 10 5 5 9-10" fill="none" stroke="currentColor" strokeWidth="2" />
+                      </svg>}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : <small role="status">Нет совпадений. Попробуйте другое название.</small>}
+          </>
+        )}
       </div>
-      {open && !full && !matches.length && (
-        <small role="status">Нет совпадений. Попробуйте другое название.</small>
+      {!!selected.length && (
+        <>
+          <div className="tokens">
+            {selected.map((v) => (
+              <button key={v} type="button" aria-label={'Убрать ' + v} onClick={() => toggle(v)}>
+                {v} ×
+              </button>
+            ))}
+          </div>
+          <button type="button" className="clear-metro" onClick={clear}>Очистить выбор</button>
+        </>
       )}
     </fieldset>
   )

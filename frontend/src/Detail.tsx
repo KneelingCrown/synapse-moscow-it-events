@@ -38,6 +38,7 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
     return () => ctrl.abort()
   }, [id, attempt])
   const now = useClock()
+  const cover = e || preview
   const closed =
     (!!e && Date.parse(e.starts_at) <= now) ||
     (!!e?.registration_deadline && Date.parse(e.registration_deadline) <= now) ||
@@ -59,6 +60,7 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
       <button onClick={back} className={styles.back}>
         <Icon name="back" /> Назад к списку
       </button>
+      {cover && !failure && <Cover event={cover} />}
       {!e ? (
         failure ? (
           <div role="alert">
@@ -73,14 +75,10 @@ export default function Detail({ teamId, id, back, save, busy, added, preview }:
             </button>
           </div>
         ) : (
-          <>
-            {preview && <Cover event={preview} />}
-            <Loading label="Открываем событие…" />
-          </>
+          <Loading label="Открываем событие…" />
         )
       ) : (
         <>
-          <Cover event={e} />
           <p className={styles.eyebrow}>
             {kind(e.type)} · {format(e.format)} · {formatPrice(e.price, e.price_label)}
           </p>

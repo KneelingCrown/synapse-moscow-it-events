@@ -13,7 +13,8 @@ import { Workspace, Navigation } from './Workspace'
 import { launchPath, useClock } from './useData'
 import { nextPage } from './api/catalog'
 import styles from './App.module.css'
-import { useState, useEffect, useCallback } from 'react'
+import { OpenEvent } from './openEvent'
+import { useState, useEffect, useCallback, type ContextType } from 'react'
 import {
   getEvents,
   getFavorites,
@@ -52,6 +53,7 @@ export default function App() {
   const [light, theme] = useState(() => localStorage.synapseTheme === 'white')
   const [route, routeTo] = useState(workspaceRoute)
   const [id, open] = useState(readId)
+  const [source, setSource] = useState<{ event: EventSummary; link: HTMLAnchorElement }>()
   const [query, setQuery] = useState(() => {
     const params = new URLSearchParams(location.search)
     return catalogParams(params)
@@ -165,7 +167,7 @@ export default function App() {
           setPage(undefined)
           fail('')
         }
-        showFeed(false)
+        showFeed(!!history.state?.feed)
       }
       if (target && !history.state?.detail && (route || feed || fav))
         history.replaceState(
@@ -175,14 +177,18 @@ export default function App() {
           },
           '',
         )
-      const nextRoute = workspaceRoute()
+      const nextRoute = target && history.state?.detail
+        ? history.state.originRoute || ''
+        : workspaceRoute()
       const top = target ? 0 : history.state?.top || 0
       const move = () => {
         open(target)
         routeTo(nextRoute)
       }
-      if (id && !target && !nextRoute && history.state?.top !== undefined) {
-        transition(move, id, undefined, top)
+      if (id && !target && history.state?.top !== undefined && source?.event.id === id) {
+        transition(move, id, source.link, top)
+      } else if (target && history.state?.detail && source?.event.id === target) {
+        transition(move, target, source.link)
       } else {
         move()
         requestAnimationFrame(() => window.scrollTo(0, top))
@@ -190,7 +196,7 @@ export default function App() {
     }
     window.addEventListener('popstate', navigate)
     return () => window.removeEventListener('popstate', navigate)
-  }, [route, feed, fav, err, id])
+  }, [route, feed, fav, err, id, source])
   const update = useCallback(
     (key: string, value: string, multi = false) => {
       const params = changeFilter(api, key, value, multi)
@@ -333,6 +339,19 @@ export default function App() {
     showFeed(false)
     go(false)
   }
+  const openCard: ContextType<typeof OpenEvent> = (ev, event) => {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button !== 0) return
+    ev.preventDefault()
+    const link = ev.currentTarget
+    setSource({ event, link })
+    const team = route.startsWith('team/') ? Number(route.split('/')[1]) : undefined
+    history.replaceState({ ...history.state, top: window.scrollY, feed }, '')
+    history.pushState({ detail: true, team, originRoute: route }, '', '#event/' + event.id)
+    transition(() => {
+      open(event.id)
+      say('')
+    }, event.id, link)
+  }
   const listing = (page?.results || []).filter((e) => fav || !stateOf(e, now))
   const attendance = useAttendance(fav && !offline && !id && !route ? listing : [], now)
   const stale = !fav && !!page && listing.length !== page.results.length
@@ -402,6 +421,7 @@ export default function App() {
             onChange={(e) => {
               const next = e.target.value as User
               localStorage.synapseDemoUser = next
+              setSource(undefined)
               setFlags({})
               setUser(next)
               connected(false)
@@ -449,6 +469,7 @@ export default function App() {
       </header>
       <CatalogOptions.Provider value={{ ...options, requestDetails: expand }}>
         <Favorites.Provider value={{ busy, change: save, flags }}>
+          <OpenEvent.Provider value={openCard}>
           <main
             {...swipe}
             onTouchStart={(e) => {
@@ -457,6 +478,7 @@ export default function App() {
               else swipe.onTouchCancel()
             }}
             id="content"
+            className={id && route ? 'detail-open' : undefined}
             tabIndex={-1}
           >
             {err && (!ready || (!route && !id)) && (
@@ -548,7 +570,7 @@ export default function App() {
                   )}
                 </>
               )}
-              {feed && !fav && !route && !id && ready ? (
+              {feed && !fav && !route && ready ? (
                 <Feed key={(user || '') + retry} query={searchParams} />
               ) : (
                 <>
@@ -593,16 +615,6 @@ export default function App() {
                       event={e}
                       sort={fav ? null : query.get('sort')}
                       now={now}
-                      onOpen={(ev) => {
-                        if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return
-                        ev.preventDefault()
-                        history.replaceState({ top: window.scrollY }, '')
-                        history.pushState({ detail: true }, '', '#event/' + e.id)
-                        transition(() => {
-                          open(e.id)
-                          say('')
-                        }, e.id)
-                      }}
                     />
                   ))}
                   {fav && attendance.error && <p role="alert">{attendance.error}</p>}
@@ -622,7 +634,11 @@ export default function App() {
             {id > 0 && ready && (
               <Detail
                 teamId={history.state?.team}
-                preview={listing.find((item) => item.id === id)}
+                preview={
+                  history.state?.detail && source?.event.id === id
+                    ? source.event
+                    : listing.find((item) => item.id === id)
+                }
                 key={id}
                 id={id}
                 back={() => {
@@ -638,6 +654,7 @@ export default function App() {
               />
             )}
           </main>
+          </OpenEvent.Provider>
         </Favorites.Provider>
       </CatalogOptions.Provider>
       {!id && ready && <Navigation index={sectionIndex} offline={offline} select={section} />}

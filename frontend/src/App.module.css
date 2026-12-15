@@ -551,10 +551,8 @@ header select,
       transform: scale(1.2);
     }
   }
-  main > :global(.space),
   main > div:not([hidden]) > h1,
   :global(.event-page) > h1,
-  :global(.event-controls) > :global(.sheet),
   :global(.month) {
     animation: enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -670,7 +668,7 @@ header select,
     }
   }
   .art svg {
-    animation: wave 1.25s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: wave 300ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes wave {
     from {
