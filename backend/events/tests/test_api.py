@@ -69,6 +69,43 @@ class AppTest(TestCase):
         self.assertEqual(accepted.status_code, 200, accepted.data)
         return token
 
+    def test_read_only_friend_activity_and_multiple_shared_teams(self):
+        from events.models import Attendance
+        target = self.users[1]
+        path = f"people/{target.pk}/"
+        for name in ("Team A", "Team B"):
+            self.invite(self.create_team(name), self.first)
+        self.assertEqual(self.patch(self.owner, path, {"display_name": "Other"}).status_code, 405)
+        link = self.post(self.owner, "friend-requests/", {"user_id": target.pk}).data
+        self.assertEqual(self.get(self.owner, path).data["friendship"]["status"], "pending")
+        self.patch(self.first, f"friend-requests/{link['id']}/", {"status": "accepted"})
+        self.assertFalse(self.get(self.first, "me/").data["share_activity"])
+        self.assertIsNone(self.get(self.owner, path).data["activity"])
+        self.event.starts_at = timezone.now() - timedelta(days=3)
+        self.event.save()
+        Attendance.objects.create(user=target, event=self.event)
+        self.patch(self.first, "me/", {
+            "share_activity": True, "skills": ["qa"],
+            "preferences": {"interests": ["IT"], "hard_budget": 1234},
+        })
+        profile = self.get(self.owner, path).data
+        self.assertEqual(profile["activity"]["recent"][0]["id"], self.event.pk)
+        self.assertEqual(profile["activity"]["skills"], ["qa"])
+        self.assertNotIn("hard_budget", str(profile))
+        self.assertNotIn("telegram_id", profile)
+        self.assertEqual(self.get(self.outsider, path).status_code, 404)
+        self.event.status = "draft"
+        self.event.save()
+        self.assertEqual(self.get(self.owner, path).data["activity"]["count"], 0)
+        self.patch(self.first, "me/", {"share_activity": False})
+        self.assertIsNone(self.get(self.owner, path).data["activity"])
+        self.patch(self.first, "me/", {"share_activity": True})
+        other = self.create_team("Third")
+        self.post(self.owner, f"teams/{other}/invite-friend/", {"user_id": target.pk})
+        self.delete(self.owner, f"friends/{link['id']}/")
+        self.assertIsNone(self.get(self.owner, path).data["activity"])
+        self.assertEqual(self.get(self.first, "team-invitations/").data["count"], 0)
+
     def test_people_and_direct_invitations(self):
         team = self.create_team()
         other = self.create_team("Другая")

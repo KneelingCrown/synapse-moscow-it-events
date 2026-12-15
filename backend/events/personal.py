@@ -42,6 +42,7 @@ class PreferenceInput(serializers.Serializer):
 class ProfileInput(serializers.Serializer):
     display_name = serializers.CharField(max_length=128, required=False)
     notify = serializers.BooleanField(required=False)
+    share_activity = serializers.BooleanField(required=False)
     share_skills = serializers.BooleanField(required=False)
     skills = serializers.ListField(child=serializers.ChoiceField(choices=SKILLS), max_length=20, required=False)
     preferences = PreferenceInput(required=False, allow_null=True)
@@ -74,7 +75,7 @@ def me(request):
     return Response({
         **user_card(request.user), "display_name": profile.display_name, "notify": profile.notify,
         "bot_can_message": profile.bot_can_message, "share_skills": profile.share_skills,
-        "skills": profile.skills, "preferences": preference.values,
+        "share_activity": profile.share_activity, "skills": profile.skills, "preferences": preference.values,
     })
 
 
@@ -111,11 +112,15 @@ def saved_event(request, event_id, kind):
                      **({"is_favorite": True} if kind == "favorites" else {})})
 
 
+def attended_events(viewer, user):
+    return visible_events(viewer).filter(pk__in=Attendance.objects.filter(
+        user=user,
+    ).values("event_id")).order_by("-starts_at", "-pk")
+
+
 @api_view(["GET"])
 def activity(request):
-    query = visible_events(request.user).filter(pk__in=Attendance.objects.filter(
-        user=request.user,
-    ).values("event_id")).order_by("-starts_at", "-pk")
+    query = attended_events(request.user, request.user)
     types, tags = Counter(), Counter()
     for event in query:
         types[event.type] += 1
@@ -217,7 +222,7 @@ def friend_requests(request):
     if "user_id" in request.data:
         target = validated(UserInput, request.data)["user_id"]
         other = get_object_or_404(
-            Profile, user_id=target, user__teammember__team_id__in=team_ids(request.user),
+            Profile.objects.distinct(), user_id=target, user__teammember__team_id__in=team_ids(request.user),
         ).user
     else:
         other = friend_link_user(request.data)
@@ -259,8 +264,13 @@ def friends(request):
 
 
 @api_view(["DELETE"])
+@transaction.atomic
 def friend_detail(request, friendship_id):
     link = get_object_or_404(friendship_query(request.user), pk=friendship_id, status=Friendship.Status.ACCEPTED)
+    TeamInvitation.objects.filter(
+        Q(sender_id=link.user_low_id, recipient_id=link.user_high_id) |
+        Q(sender_id=link.user_high_id, recipient_id=link.user_low_id)
+    ).delete()
     link.delete()
     return Response(status=204)
 
@@ -333,8 +343,20 @@ def person(request, user_id):
         pending = set(active_invitations(profile.user).values_list("team_id", flat=True))
         for member in mine.filter(role__in=[Roles.OWNER, Roles.ADMIN]).exclude(team_id__in=team_ids(user_id)):
             choices.append({"id": member.team_id, "name": member.team.name, "sent": member.team_id in pending})
+    activity = None
+    if friends and profile.share_activity:
+        events = attended_events(request.user, profile.user)
+        preference = getattr(profile.user, "synapse_preference", None)
+        activity = {
+            "skills": profile.skills,
+            "interests": preference.values.get("interests", []) if preference else [],
+            "count": events.count(),
+            "recent": [{"id": event.pk, "title": event.title, "starts_at": moscow_iso(event.starts_at)}
+                       for event in events[:5]],
+        }
     return Response({
         **user_card(profile.user),
+        "activity": activity,
         "common_teams": [{"id": m.team_id, "name": m.team.name} for m in shared],
         "friendship": serialize_friendship(link, request.user) if link and link.status != Friendship.Status.DECLINED else None,
         "invite_choices": choices,

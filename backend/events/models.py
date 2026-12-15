@@ -17,6 +17,7 @@ class Profile(models.Model):
     photo_url = models.URLField(max_length=500, blank=True)
     notify = models.BooleanField(default=False)
     bot_can_message = models.BooleanField(default=False)
+    share_activity = models.BooleanField(default=False)
     share_skills = models.BooleanField(default=False)
     skills = models.JSONField(default=list, blank=True)
 
