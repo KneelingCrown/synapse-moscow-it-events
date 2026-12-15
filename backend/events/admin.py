@@ -16,6 +16,10 @@ class EventAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         old = snapshot(Event.objects.get(pk=obj.pk)) if change else {}
+        if {"price", "registration_url"}.intersection(form.changed_data):
+            if obj.price_info and "price" not in form.changed_data:
+                obj.price = None
+            obj.price_info = {}
         if obj.status != Event.Status.DRAFT:
             obj.verified_at = timezone.now()
         super().save_model(request, obj, form, change)

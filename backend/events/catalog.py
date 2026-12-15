@@ -168,6 +168,7 @@ def serialize_event(event, detailed=False, *, plans_count=None):
     data = {
         "id": event.pk, "title": event.title, "starts_at": moscow_iso(event.starts_at),
         "ends_at": moscow_iso(event.ends_at), "price": event.price,
+        "price_label": event.price_info.get("label") or None,
         "type": event.type, "format": event.format or None, "metro": event.metro or None,
         "district": event.district or None, "venue": event.venue or None,
         "organizer": event.organizer, "registration": event.registration_at(),
@@ -179,6 +180,7 @@ def serialize_event(event, detailed=False, *, plans_count=None):
     }
     if detailed:
         data.update({
+            "price_details": event.price_info.get("details") or None,
             "description": event.description, "registration_url": event.registration_url or None,
             "online_url": event.online_url or None, "requirements": event.requirements,
             "team_min": event.team_min, "team_max": event.team_max, "levels": event.levels,

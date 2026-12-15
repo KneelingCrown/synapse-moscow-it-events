@@ -188,6 +188,11 @@ def approve_origin(origin_id, *, separate=False):
     if event is None:
         event = Event(**event_fields(data))
     if not linked_duplicate:
+        if event.price_info:
+            if data["price"] is None and data["registration_url"] == event.registration_url:
+                data["price"] = event.price
+            else:
+                event.price_info = {}
         for name, value in event_fields(data).items():
             setattr(event, name, value)
         event.status = Event.Status.CANCELLED if data["cancelled"] else Event.Status.PUBLISHED

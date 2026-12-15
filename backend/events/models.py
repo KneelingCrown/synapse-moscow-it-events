@@ -77,6 +77,7 @@ class Event(models.Model):
     venue = models.CharField(max_length=250, blank=True)
     district = models.CharField(max_length=100, blank=True)
     metro = models.CharField(max_length=100, blank=True)
+    price_info = models.JSONField(default=dict, blank=True, editable=False)
     price = models.PositiveIntegerField(null=True, blank=True)
     expected_attendance = models.PositiveIntegerField(
         null=True, blank=True, validators=[MinValueValidator(1)],

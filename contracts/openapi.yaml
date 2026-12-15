@@ -684,6 +684,7 @@
         "starts_at": {"type": "string", "format": "date-time"}
         "ends_at": {"type": "string", "format": "date-time", "nullable": true}
         "price": {"type": "integer", "nullable": true}
+        "price_label": {"type": "string", "nullable": true}
         "type": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}
         "format": {"type": "string", "enum": ["offline", "online", "hybrid"], "nullable": true}
         "metro": {"type": "string", "nullable": true}
@@ -708,6 +709,8 @@
         "starts_at": {"type": "string", "format": "date-time"}
         "ends_at": {"type": "string", "format": "date-time", "nullable": true}
         "price": {"type": "integer", "nullable": true}
+        "price_details": {"type": "string", "nullable": true}
+        "price_label": {"type": "string", "nullable": true}
         "type": {"type": "string", "enum": ["conference", "meetup", "hackathon", "webinar", "workshop", "forum", "other"]}
         "format": {"type": "string", "enum": ["offline", "online", "hybrid"], "nullable": true}
         "metro": {"type": "string", "nullable": true}
